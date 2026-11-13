@@ -1150,7 +1150,7 @@
   });
   function depRenderVersions(keep) {
     const list = depVersionsOf(dep.app);
-    if (!keep || !list.some((v) => v.v === dep.ver)) dep.ver = list[0].v;
+    if (!keep || !list.some((v) => v.v === dep.ver)) dep.ver = list.length ? list[0].v : "";
     $("#depVer").innerHTML = list.map((v) => `<button type="button" data-v="${esc(v.v)}">${esc(t(v.label))}</button>`).join("");
     const fromNet = !!depLive.live[dep.app.id];
     $("#depVerNote").textContent = depLive.loading
