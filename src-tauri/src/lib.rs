@@ -1891,6 +1891,18 @@ if command -v dpkg >/dev/null 2>&1; then jk="$(dpkg -s jenkins 2>/dev/null | awk
 if [ -z "$jk" ] && command -v rpm >/dev/null 2>&1; then jk="$(rpm -q --qf '%{VERSION}' jenkins 2>/dev/null | grep -v 'not installed' | head -1)"; [ -n "$jk" ] && echo "via_jenkins=rpm"; fi
 if [ -z "$jk" ] && command -v brew >/dev/null 2>&1; then jk="$(brew list --versions jenkins-lts 2>/dev/null | awk '{print $2}' | head -1)"; [ -n "$jk" ] && echo "via_jenkins=brew"; fi
 echo "jenkins=$jk"
+if command -v systemctl >/dev/null 2>&1; then
+  if [ -f /opt/monitoring/docker-compose.yml ]; then
+    if curl -fsS -m 2 -o /dev/null http://127.0.0.1:3000/api/health 2>/dev/null; then echo "st_monitor=running"; else echo "st_monitor=stopped"; fi
+  fi
+  if [ -x /usr/local/sbin/manager-backup ]; then
+    if systemctl is-active --quiet manager-backup.timer 2>/dev/null; then echo "st_backup=running"; else echo "st_backup=stopped"; fi
+  fi
+  if [ -f /etc/ssh/sshd_config.d/00-hardening.conf ]; then echo "st_harden=locked"
+  elif [ -f /etc/fail2ban/jail.d/90-manager-account.conf ]; then echo "st_harden=partial"; fi
+fi
+echo "st_https=$(grep -l 'managed-by: Manager Account (https-proxy)' /etc/nginx/conf.d/*.conf 2>/dev/null | wc -l | tr -d ' ')"
+echo "st_pipeline=$(ls -1 "$HOME"/cicd-template/*/.managed-by-manager-account 2>/dev/null | wc -l | tr -d ' ')"
 if [ -d /Applications/Docker.app ] && [ -z "$(via docker)" ]; then echo "via_docker=docker-desktop"; fi
 "#;
 

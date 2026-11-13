@@ -952,7 +952,7 @@
   const depAcc = () => $('[data-sel="dep_acc"]').dataset.value || "";
   const depHost = () => S.hosts.find((h) => h.id === depTarget());
   // trạng thái cài đặt trên máy đích: { key, loading, err, ver: { docker: "29.7.2" | null, ... } }
-  const depSt = { key: null, loading: false, err: "", ver: {}, via: {}, pm: "" };
+  const depSt = { key: null, loading: false, err: "", ver: {}, via: {}, st: {}, pm: "" };
   const depVerOf = (line) => {
     const m = /(\d+\.\d+(?:\.\d+)?)/.exec(line || "");
     return m ? m[1] : "";
@@ -1043,6 +1043,7 @@
     depSt.err = "";
     depSt.ver = {};
     depSt.via = {};
+    depSt.st = {};
     depSt.pm = "";
     renderDepGrid();
     try {
@@ -1053,6 +1054,7 @@
         if (i > 0) {
           const k = l.slice(0, i).trim();
           if (k === "pm") depSt.pm = l.slice(i + 1).trim();
+          else if (k.startsWith("st_")) depSt.st[k.slice(3)] = l.slice(i + 1).trim();
           else if (k.startsWith("via_")) { const x = l.slice(i + 1).trim(); if (x) depSt.via[k.slice(4)] = x; }
           else depSt.ver[k] = depVerOf(l.slice(i + 1));
         }
@@ -1082,7 +1084,22 @@
     return { ok: true };
   }
   function depBadge(id) {
-    if ((DEPLOY.APPS.find((x) => x.id === id) || {}).tool) return `<span class="dep-st">${t("Cấu hình server")}</span>`;
+    if ((DEPLOY.APPS.find((x) => x.id === id) || {}).tool) {
+      if (depSt.loading) return `<span class="dep-st">${t("Đang kiểm tra…")}</span>`;
+      if (depSt.err) return `<span class="dep-st">${t("Chưa kiểm tra được")}</span>`;
+      const s = depSt.st[id] || "";
+      const n = parseInt(s, 10) || 0;
+      const ok = (txt) => `<span class="dep-st ok"><i class="st live"></i>${esc(txt)}</span>`;
+      if (id === "monitor" && s === "running") return ok(t("Đang chạy"));
+      if (id === "monitor" && s === "stopped") return `<span class="dep-st">${t("Đã cài, đang dừng")}</span>`;
+      if (id === "backup" && s === "running") return ok(t("Đã hẹn giờ"));
+      if (id === "backup" && s === "stopped") return `<span class="dep-st">${t("Đã cài, hẹn giờ đang tắt")}</span>`;
+      if (id === "harden" && s === "locked") return ok(t("Đã khoá SSH"));
+      if (id === "harden" && s === "partial") return `<span class="dep-st">${t("Đã chuẩn bị, SSH chưa khoá")}</span>`;
+      if (id === "https" && n > 0) return ok(t("{n} tên miền", { n }));
+      if (id === "pipeline" && n > 0) return ok(t("Đã tạo {n} bộ mẫu", { n }));
+      return `<span class="dep-st">${t("Chưa cài")}</span>`;
+    }
     if (depSt.loading) return `<span class="dep-st">${t("Đang kiểm tra…")}</span>`;
     if (depSt.err) return `<span class="dep-st">${t("Chưa kiểm tra được")}</span>`;
     const v = depSt.ver[id];
