@@ -79,6 +79,12 @@
     set(k, v) { try { localStorage.setItem(k, v); } catch { /* bỏ qua */ } },
   };
 
+  // trang đang xem: giữ qua lần tải lại giao diện (sessionStorage), mở lại app thì về mặc định
+  const pageStore = {
+    get() { try { return sessionStorage.getItem("page"); } catch { return null; } },
+    set(v) { try { sessionStorage.setItem("page", v); } catch { /* bỏ qua */ } },
+  };
+
   const PAGES = {
     accounts: { title: "Tài khoản", sub: "Chọn tài khoản để dùng ngay" },
     hosts: { title: "SSH host", sub: "Chọn tài khoản SSH để kết nối vào máy chủ ngay" },
@@ -120,7 +126,7 @@
   const platOfP = (pr) => (pr.kind === "npm" ? NPM_PLAT : pr.kind === "ssh" ? SSH_PLAT : pr.kind === "k8s" ? K8S_PLAT : pr.kind === "argocd" ? ARGOCD_PLAT : pr.kind === "harbor" ? HARBOR_PLAT : pr.kind === "docker" ? DOCKER_PLAT : platOf(pr.host));
 
   const S = {
-    page: "accounts",
+    page: Object.prototype.hasOwnProperty.call(PAGES, pageStore.get()) ? pageStore.get() : "accounts",
     platform: store.get("platform", "all"),
     accOpen: store.get("accOpen", "1") === "1",
     autoUpd: store.get("autoUpd", "1") === "1",
@@ -2107,6 +2113,7 @@
       if (isAcc && S.page === "accounts") S.accOpen = !S.accOpen; // bấm lần nữa để thu gọn
       else if (isAcc) S.accOpen = true;
       S.page = b.dataset.page;
+      pageStore.set(S.page);
       store.set("accOpen", S.accOpen ? "1" : "0");
       render();
     })
@@ -2116,6 +2123,7 @@
     if (!b) return;
     S.platform = b.dataset.plat;
     S.page = "accounts";
+    pageStore.set(S.page);
     store.set("platform", S.platform);
     if (S.platform === "all" && S.scope !== "global") {
       // "Tất cả" không có công tắc phạm vi, nên luôn xem theo toàn máy
