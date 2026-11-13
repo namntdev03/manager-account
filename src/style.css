@@ -623,3 +623,5 @@ body::after { bottom: 0; background: linear-gradient(to top, var(--bg), rgba(244
 /* các ô tham số trong hộp thoại Deployment cách đều nhau */
 #depParams { display: grid; gap: 16px; }
 #depParams[hidden] { display: none; }
+#depTabNote { margin: -4px 0 14px; font-size: 12px; line-height: 1.5; color: #6b7280; }
+#depTabNote[hidden] { display: none; }
