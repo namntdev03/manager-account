@@ -470,6 +470,8 @@
     "Gỡ distro WSL của Docker": "Removing Docker's WSL distros",
     "Dừng dịch vụ PostgreSQL": "Stopping the PostgreSQL service", "Gỡ PostgreSQL": "Removing PostgreSQL", "Xoá dữ liệu còn sót": "Deleting leftover data", "Xoá thư mục nginx": "Deleting the nginx folder",
     "Cách cài": "Install method",
+    "Gói cài đặt": "Packages",
+    "Thiết lập server": "Server setup",
     "HTTPS (Certbot)": "HTTPS (Certbot)",
     "Nginx reverse proxy cho một tên miền + chứng chỉ Let's Encrypt tự gia hạn (cần cài Nginx trước)": "Nginx reverse proxy for one domain + auto-renewing Let's Encrypt certificate (install Nginx first)",
     "Tên miền (đã trỏ DNS về server này, chữ thường)": "Domain (DNS already pointing to this server, lowercase)",

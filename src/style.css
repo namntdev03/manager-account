@@ -131,6 +131,7 @@ button { font-family: inherit; }
   font-size: 12px; font-weight: 500; cursor: pointer;
 }
 .seg button.on { background: #000; color: #fff; }
+.dep-tabs { margin: 2px 0 14px; }
 
 /* ───────── Thanh repo ───────── */
 .repo-bar {

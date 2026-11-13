@@ -1090,8 +1090,15 @@
       ? `<span class="dep-st ok"><i class="st live"></i>${t("Đã cài")} · ${esc(v)}${depSt.via[id] ? " · " + esc(depViaName(depSt.via[id])) : ""}</span>`
       : `<span class="dep-st">${t("Chưa cài")}</span>`;
   }
+  // nhóm hiển thị trong menu Deployment: pkg = gói cài đặt, cicd = CI/CD, setup = thiết lập server
+  const DEP_GROUP = { jenkins: "cicd", argocd: "cicd", harbor: "cicd", pipeline: "cicd", harden: "setup", https: "setup", monitor: "setup", backup: "setup" };
+  const depGroup = (a) => a.group || DEP_GROUP[a.id] || "pkg";
+  let depTab = "pkg";
+  try { depTab = sessionStorage.getItem("depTab") || "pkg"; } catch { /* bỏ qua */ }
+  if (!["pkg", "cicd", "setup"].includes(depTab)) depTab = "pkg";
   function renderDepGrid() {
-    const apps = DEPLOY.APPS.map((a) => {
+    document.querySelectorAll("#depTabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === depTab));
+    const apps = DEPLOY.APPS.filter((a) => depGroup(a) === depTab).map((a) => {
       const sp = depSupport(a);
       const installed = !!depSt.ver[a.id];
       const na = !sp.ok && !installed; // chưa cài và không hợp hệ điều hành: khoá; đã cài thì vẫn mở để gỡ
@@ -1132,6 +1139,8 @@
   $("#page-deploy").addEventListener("click", (e) => {
     const sel = e.target.closest(".sel");
     if (sel) return openSel(sel);
+    const tb = e.target.closest("#depTabs button");
+    if (tb) { depTab = tb.dataset.tab; try { sessionStorage.setItem("depTab", depTab); } catch { /* bỏ qua */ } return renderDepGrid(); }
     if (e.target.closest("#depRecheck")) { depLoadVersions(true); return depDetect(true); }
     const b = e.target.closest("[data-app]");
     if (b) openDepDlg(b.dataset.app);
