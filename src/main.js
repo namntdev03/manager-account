@@ -1108,6 +1108,9 @@
     const soon = DEPLOY.SOON.map(
       (a) => `<div class="dep-app soon"><span class="dep-ic">${a.logo ? platIcon({ id: a.logo }) : icon("server")}</span><b>${esc(a.name)}</b><span class="tag-soon">${t("Sắp có")}</span></div>`
     );
+    const locked = DEPLOY.APPS.filter((a) => depGroup(a) === depTab).some((a) => !depSupport(a).ok);
+    $("#depTabNote").hidden = !locked;
+    $("#depTabNote").textContent = locked ? t("Thẻ bị khoá là mục chỉ chạy trên server Linux, mà nơi cài đặt hiện tại không phải Linux. Hãy chọn một server SSH ở ô “Cài đặt lên” (không dùng “Máy này” nếu bạn đang ở macOS hoặc Windows).") : "";
     $("#depGrid").innerHTML = apps.concat(soon).join("");
     $("#depErrNote").hidden = !depSt.err;
     $("#depErrNote").textContent = depSt.err ? t("Chưa kiểm tra được máy này. Chi tiết ở chuông thông báo.") : "";

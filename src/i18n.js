@@ -470,6 +470,7 @@
     "Gỡ distro WSL của Docker": "Removing Docker's WSL distros",
     "Dừng dịch vụ PostgreSQL": "Stopping the PostgreSQL service", "Gỡ PostgreSQL": "Removing PostgreSQL", "Xoá dữ liệu còn sót": "Deleting leftover data", "Xoá thư mục nginx": "Deleting the nginx folder",
     "Cách cài": "Install method",
+    "Thẻ bị khoá là mục chỉ chạy trên server Linux, mà nơi cài đặt hiện tại không phải Linux. Hãy chọn một server SSH ở ô “Cài đặt lên” (không dùng “Máy này” nếu bạn đang ở macOS hoặc Windows).": "Locked cards only run on a Linux server, but the current install target is not Linux. Pick an SSH server in the “Install on” box (do not use “This machine” if you are on macOS or Windows).",
     "Gói cài đặt": "Packages",
     "Thiết lập server": "Server setup",
     "HTTPS (Certbot)": "HTTPS (Certbot)",
