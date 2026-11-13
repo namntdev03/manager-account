@@ -1081,6 +1081,7 @@
     return { ok: true };
   }
   function depBadge(id) {
+    if ((DEPLOY.APPS.find((x) => x.id === id) || {}).tool) return `<span class="dep-st">${t("Cấu hình server")}</span>`;
     if (depSt.loading) return `<span class="dep-st">${t("Đang kiểm tra…")}</span>`;
     if (depSt.err) return `<span class="dep-st">${t("Chưa kiểm tra được")}</span>`;
     const v = depSt.ver[id];
@@ -1152,7 +1153,7 @@
   // Có danh sách phiên bản để chọn không?
   const id0 = () => (dep.app ? dep.app.id : "");
   function depVerVisible() {
-    if (dep.mode === "uninstall") return false;
+    if (dep.mode === "uninstall" || (dep.app && dep.app.tool)) return false;
     if (depPm() === "win") return id0() !== "docker";
     if (!depMac()) return true;
     const id = dep.app.id;
