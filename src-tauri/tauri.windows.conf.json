@@ -4,11 +4,12 @@
       {
         "label": "main",
         "title": "Manager Account",
-        "width": 1120,
-        "height": 780,
+        "width": 1280,
+        "height": 760,
         "minWidth": 900,
         "minHeight": 620,
-        "decorations": false
+        "decorations": false,
+        "center": true
       }
     ]
   }

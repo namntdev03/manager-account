@@ -591,13 +591,9 @@ fn remote_run(
         args.splice(0..0, ["-o".to_string(), "BatchMode=yes".to_string()]);
     }
     args.push(cmd.to_string());
-    let mut c = std::process::Command::new("ssh");
+    // new_cmd: trên Windows không bật cửa sổ console đen mỗi lần gọi ssh; trên macOS/Linux thêm PATH Homebrew
+    let mut c = new_cmd("ssh");
     c.args(&args);
-    #[cfg(unix)]
-    {
-        let p = std::env::var("PATH").unwrap_or_default();
-        c.env("PATH", format!("/opt/homebrew/bin:/usr/local/bin:{p}"));
-    }
     for (k, v) in &envs {
         c.env(k, v);
     }
@@ -2346,6 +2342,9 @@ fn ensure_credential_helper(log: &mut Vec<String>) -> Result<(), String> {
         let h = default_helper();
         git_ok(None, &["config", "--global", "credential.helper", h.as_str()], None)?;
         log.push(format!("Máy chưa có credential.helper -> đặt global = {h}"));
+        if h == "store" {
+            log.push("Cảnh báo: helper `store` lưu token dạng chữ thường trong ~/.git-credentials. Nên cài libsecret (gói git-credential-libsecret hoặc libsecret-1-dev rồi build helper) để token nằm trong keyring.".into());
+        }
     }
     Ok(())
 }
