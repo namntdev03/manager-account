@@ -1076,6 +1076,7 @@
     const pm = depPm();
     if (!pm || (depSt.loading && !depSt.pm)) return { ok: true };
     if (a.only === "linux" && pm !== "apt" && pm !== "dnf" && pm !== "yum") return { ok: false, why: "Chỉ cài được trên Linux, máy đích không phải Linux." };
+    if (pm === "win" && !a.win && a.id !== "redis" && !a.only) return { ok: false, why: "Ứng dụng này chưa có bản cho Windows." };
     if (pm === "win" && a.id === "redis") return { ok: false, why: "Redis không có bản Windows chính thức, hãy dùng server Linux hoặc WSL." };
     if (pm === "mac" && ["docker", "postgres", "nginx", "jenkins"].includes(a.id)) return { ok: false, why: "Máy macOS này chưa có Homebrew." };
     return { ok: true };
