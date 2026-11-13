@@ -14,10 +14,11 @@
         "title": "Manager Account",
         "titleBarStyle": "Overlay",
         "hiddenTitle": true,
-        "width": 1120,
-        "height": 780,
+        "width": 1280,
+        "height": 760,
         "minWidth": 900,
-        "minHeight": 620
+        "minHeight": 620,
+        "center": true
       }
     ],
     "security": {
