@@ -157,6 +157,27 @@
     toastTimer = setTimeout(() => (t.className = ""), kind === "bad" ? 6000 : 3200);
   }
 
+  // Lỗi không bật thông báo đỏ nữa mà vào chuông (có nhãn menu + loại lỗi); chỉ hiện một dòng ngắn trỏ tới chuông.
+  function errLabel() {
+    if (S.page === "deploy") return depHost()?.name || t("Máy này");
+    if (S.page === "accounts" && S.platform !== "all") {
+      const b = document.querySelector(`#subNav [data-plat="${S.platform}"] .nm`);
+      return b ? b.textContent : "";
+    }
+    return "";
+  }
+  function notifyErr(e, quiet) {
+    const msg = tr(e && e.message ? e.message : e);
+    window.NOTIFY.add({ page: S.page, label: errLabel(), msg });
+    if (!quiet) toast(t("Có lỗi ở {m}. Bấm chuông để xem chi tiết.", { m: t(PAGES[S.page]?.title || "Lỗi") }), "bad");
+  }
+  window.NOTIFY.onGo = (p) => {
+    S.page = p;
+    pageStore.set(p);
+    if (p === "accounts") S.accOpen = true;
+    render();
+  };
+
   // ───────── tải dữ liệu ─────────
   async function loadProfiles() {
     S.profiles = await invoke("list_profiles");
@@ -178,7 +199,8 @@
     try {
       S.current = await invoke("get_current", { scope: sc, repoPath: S.repo || null });
     } catch (e) {
-      S.err = tr(e);
+      notifyErr(e, true);
+      S.err = t("Không đọc được cấu hình git. Chi tiết ở chuông thông báo.");
     }
   }
 
@@ -457,7 +479,7 @@
       toast(t("Đã xoá quy tắc"), "ok");
       await refresh();
     } catch (err) {
-      toast(tr(err), "bad");
+      notifyErr(err);
     }
   });
 
@@ -1035,7 +1057,10 @@
         }
       });
     } catch (e) {
-      if (depSt.key === key) depSt.err = tr(e);
+      if (depSt.key === key) {
+        depSt.err = tr(e);
+        window.NOTIFY.add({ page: "deploy", label: depHost()?.name || t("Máy này"), msg: depSt.err });
+      }
     }
     if (depSt.key === key) {
       depSt.loading = false;
@@ -1075,7 +1100,7 @@
     );
     $("#depGrid").innerHTML = apps.concat(soon).join("");
     $("#depErrNote").hidden = !depSt.err;
-    $("#depErrNote").textContent = depSt.err;
+    $("#depErrNote").textContent = depSt.err ? t("Chưa kiểm tra được máy này. Chi tiết ở chuông thông báo.") : "";
   }
   function renderDeploy() {
     closeSel();
@@ -1415,7 +1440,7 @@
       S.hosts = await invoke("list_hosts");
       renderHosts();
     } catch (e) {
-      toast(tr(e), "bad");
+      notifyErr(e);
     }
   }
   // ───────── hướng dẫn theo từng menu ─────────
@@ -1645,7 +1670,7 @@
       const bk = (lines || []).find((l) => l.startsWith("Đã sao lưu file cũ"));
       if (bk) setTimeout(() => toast(tr(bk), "ok"), 3300);
     } catch (e) {
-      toast(tr(e), "bad");
+      notifyErr(e);
     } finally {
       S.busy = null;
       await loadCurrent();
@@ -1659,9 +1684,10 @@
     renderCards();
     try {
       const r = await invoke("test_profile", { id });
-      toast(tr(r.message), r.ok ? "ok" : "bad");
+      if (r.ok) toast(tr(r.message), "ok");
+      else notifyErr(r.message);
     } catch (e) {
-      toast(tr(e), "bad");
+      notifyErr(e);
     } finally {
       S.busy = null;
       renderCards();
@@ -1685,7 +1711,7 @@
       await invoke("rules_sync").catch(() => {});
       toast(t("Đã xoá"), "ok");
     } catch (e) {
-      toast(tr(e), "bad");
+      notifyErr(e);
     }
     await refresh();
   }
@@ -1708,7 +1734,7 @@
       $("#f_kube").value = await invoke("reveal_secret", { id: S.editId });
       $("#viewKube").hidden = true;
     } catch (e) {
-      toast(tr(e), "bad");
+      notifyErr(e);
     }
   });
   function setKind(k) {
@@ -1817,7 +1843,7 @@
       f.type = "text";
       $("#viewToken").textContent = t("Ẩn");
     } catch (e) {
-      toast(String(e), "err");
+      notifyErr(e);
     }
   });
   $("#viewKey").addEventListener("click", async () => {
@@ -1835,7 +1861,7 @@
       $("#copyKey").hidden = false;
       $("#viewKey").textContent = t("Ẩn key");
     } catch (e) {
-      toast(String(e), "err");
+      notifyErr(e);
     }
   });
   $("#viewPass").addEventListener("click", async () => {
@@ -1850,7 +1876,7 @@
       f.type = "text";
       $("#viewPass").textContent = t("Ẩn");
     } catch (e) {
-      toast(tr(e), "bad");
+      notifyErr(e);
     }
   });
   $("#viewPP").addEventListener("click", async () => {
@@ -1865,7 +1891,7 @@
       f.type = "text";
       $("#viewPP").textContent = t("Ẩn");
     } catch (e) {
-      toast(tr(e), "bad");
+      notifyErr(e);
     }
   });
   $("#copyKey").addEventListener("click", async () => {
@@ -1935,7 +1961,7 @@
       $("#pubKey").select();
     }
   });
-  $("#openKeyPage").addEventListener("click", () => invoke("open_url", { url: keyPageUrl() }).catch((e) => toast(tr(e), "bad")));
+  $("#openKeyPage").addEventListener("click", () => invoke("open_url", { url: keyPageUrl() }).catch((e) => notifyErr(e)));
   dlg.addEventListener("close", () => {
     $("#pubKey").value = "";
     $("#pubBox").hidden = true;
@@ -2002,7 +2028,7 @@
       });
       if (picked) $("#f_keypath").value = Array.isArray(picked) ? picked[0] : picked;
     } catch (e) {
-      toast(tr(e), "bad");
+      notifyErr(e);
     }
   }
 
@@ -2016,7 +2042,7 @@
         render();
       }
     } catch (e) {
-      toast(tr(e), "bad");
+      notifyErr(e);
     }
   }
 
@@ -2049,7 +2075,7 @@
     } catch (e) {
       if (manual) {
         setStatus(tr(e), "bad");
-        toast(tr(e), "bad");
+        notifyErr(e);
       }
     } finally {
       btn.disabled = false;
@@ -2073,7 +2099,7 @@
     } catch (e) {
       setUpdBusy(false);
       renderChrome();
-      toast(tr(e), "bad");
+      notifyErr(e);
     }
   }
   if (T.event && T.event.listen) {
@@ -2091,7 +2117,7 @@
   async function doRefresh() {
     S.busy = "refresh";
     renderChrome();
-    try { await refresh(); } catch (e) { S.err = tr(e); }
+    try { await refresh(); } catch (e) { notifyErr(e, true); S.err = t("Không đọc được cấu hình git. Chi tiết ở chuông thông báo."); }
     S.busy = null;
     render();
   }
@@ -2149,7 +2175,7 @@
   $("#chkBtn").addEventListener("click", () => checkUpdate(true));
   $("#licenseText").textContent = window.APP_LICENSE || t("(Không đọc được nội dung LICENSE)");
   $("#aboutRepo").addEventListener("click", async () => {
-    try { await invoke("open_release_page", { url: "https://github.com/namntdev03/manager-account" }); } catch (e) { toast(tr(e), "bad"); }
+    try { await invoke("open_release_page", { url: "https://github.com/namntdev03/manager-account" }); } catch (e) { notifyErr(e); }
   });
   $("#copyLicense").addEventListener("click", async () => {
     try {
@@ -2174,7 +2200,7 @@
       toast(want ? t("Đã bật yêu cầu xác thực") : t("Đã tắt yêu cầu xác thực"), "ok");
     } catch (err) {
       e.target.checked = !want;
-      toast(tr(err), "bad");
+      notifyErr(err);
     }
   });
   loadSecurity();
@@ -2183,7 +2209,7 @@
     store.set("autoUpd", S.autoUpd ? "1" : "0");
   });
   $("#updOpen").addEventListener("click", async () => {
-    try { await invoke("open_release_page", { url: S.update.url }); } catch (e) { toast(tr(e), "bad"); }
+    try { await invoke("open_release_page", { url: S.update.url }); } catch (e) { notifyErr(e); }
   });
   $("#updNow").addEventListener("click", installUpdate);
   $("#updLater").addEventListener("click", () => {
@@ -2250,6 +2276,7 @@
   document.querySelectorAll("#langSeg button").forEach((b) =>
     b.addEventListener("click", async () => {
       window.I18N.setLang(b.dataset.lang);
+      window.NOTIFY.render();
       syncLangSeg();
       setUpdBusy(installing);
       try { await refresh(); } catch { render(); }
@@ -2267,7 +2294,8 @@
     try {
       await refresh();
     } catch (e) {
-      S.err = tr(e);
+      notifyErr(e, true);
+      S.err = t("Không đọc được cấu hình git. Chi tiết ở chuông thông báo.");
       render();
     }
     if (S.autoUpd) checkUpdate(false);

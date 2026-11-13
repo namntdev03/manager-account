@@ -6,6 +6,7 @@
   <title>Manager Account</title>
   <link rel="stylesheet" href="vendor/xterm/xterm.css" />
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="notify.css" />
 </head>
 <body>
   <!-- vùng kéo cửa sổ (chỉ macOS, thanh tiêu đề dạng overlay) -->
@@ -51,6 +52,7 @@
           <button type="button" data-scope="global">Toàn máy</button>
           <button type="button" data-scope="repo">Một repo</button>
         </div>
+        <button type="button" id="bellBtn" class="btn ghost bell" aria-label="Thông báo lỗi" title="Thông báo lỗi" aria-haspopup="true" aria-expanded="false"></button>
         <button type="button" id="refreshBtn" class="btn ghost"><i data-i="refresh"></i><span>Làm mới</span></button>
       </div>
     </header>
@@ -602,6 +604,7 @@
   <script src="license.js"></script>
   <script src="i18n.js"></script>
   <script src="deploy.js"></script>
+  <script src="notify.js"></script>
   <script src="main.js"></script>
   <script src="shortcuts.js"></script>
 </body>
