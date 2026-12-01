@@ -44,7 +44,7 @@
 
   window.DEPLOY_CFG = window.DEPLOY_CFG || {};
   window.DEPLOY_CFG.k8s = async function (body, act, store) {
-    let nsList = [], filter = "", note = "", armed = "", useRoot = false, pw = "", remember = false, saved = "";
+    let nsList = [], reveal = null, filter = "", note = "", armed = "", useRoot = false, pw = "", remember = false, saved = "";
     const call = (a, args) => act(a, args, useRoot ? pw : "");
     const bar = () => `<div class="kc-root"><label><input type="checkbox" id="kcRoot"${useRoot ? " checked" : ""} /> ${esc(t("Dùng quyền root (sudo)"))}</label>` +
       (useRoot ? `<label class="kc-remember"><input type="checkbox" id="kcRem"${remember ? " checked" : ""} /> ${esc(t("Nhớ mật khẩu (lưu trong Keychain)"))}</label><input type="password" id="kcPw" value="${esc(pw)}" placeholder="${esc(t("Mật khẩu sudo (không được lưu)"))}" autocomplete="off" /><button type="button" class="btn dark kc-sm" id="kcApply">${esc(t("Áp dụng"))}</button>` : "") + `</div>`;
@@ -69,7 +69,7 @@
       persist();
     }
     function draw(d) {
-      const ns = tsv(d.ns), svc = tsv(d.svc), dep = tsv(d.deploy), pods = tsv(d.pods);
+      const sec = tsv(d.secret), ns = tsv(d.ns), svc = tsv(d.svc), dep = tsv(d.deploy), pods = tsv(d.pods);
       const cnt = (rows, n) => rows.filter((r) => r[0] === n).length;
       const bad = pods.filter((r) => r[2] !== "Running" && r[2] !== "Succeeded");
       const nsRows = ns.map(([n, ph]) => {
@@ -80,6 +80,8 @@
       nsList = ns.map((r) => r[0]);
       const f = (r) => !filter || r[0] === filter;
       const svcRows = svc.filter(f).map(([n, s, ty, ip, ports]) => `<tr><td>${esc(n)}</td><td>${esc(s)}</td><td>${esc(ty)}</td><td>${esc(ip)}</td><td>${esc(ports)}</td></tr>`);
+      const secRows = sec.filter(f).map(([n, s, ty, keys]) => `<tr><td>${esc(n)}</td><td>${esc(s)}</td><td>${esc(ty)}</td><td>${esc((keys || "").trim().split(" ").join(", "))}</td><td><button type="button" class="btn ghost kc-sm" data-sec="${esc(n)}|${esc(s)}">${esc(t("Xem"))}</button></td></tr>`);
+      const revealHtml = reveal ? `<div class="kc-reveal"><div class="kc-reveal-h"><b>${esc(reveal.ns)}/${esc(reveal.name)}</b><button type="button" class="btn ghost kc-sm" data-hide="1">${esc(t("Ẩn"))}</button></div><p class="kc-warn">${esc(t("Giá trị nhạy cảm: không được lưu, chỉ hiện trong cửa sổ này."))}</p>` + (reveal.items.length ? reveal.items.map((it, i) => `<div class="kc-kv"><span>${esc(it.k)}</span><pre class="di-pre">${esc(it.v)}</pre><button type="button" class="btn ghost kc-sm" data-copy="${i}">${esc(t("Sao chép"))}</button></div>`).join("") : `<p class="di-sum">${esc(t("(trống)"))}</p>`) + `</div>` : "";
       const depRows = dep.filter(f).map(([n, s, rd]) => `<tr><td>${esc(n)}</td><td>${esc(s)}</td><td>${esc(rd.startsWith("/") ? "0" + rd : rd)}</td><td><button type="button" class="btn ghost kc-sm" data-rs="${esc(n)}|${esc(s)}">${esc(t("Restart"))}</button></td></tr>`);
       body.innerHTML = bar() +
         (note ? `<p class="kc-note">${esc(note)}</p>` : "") +
@@ -90,7 +92,8 @@
         (bad.length ? `<section class="di-sec"><h4>${esc(t("Pod chưa ở trạng thái Running"))}</h4><pre class="di-pre">${esc(bad.slice(0, 20).map((r) => r[0] + "/" + r[1] + "  " + r[2]).join("\n"))}</pre></section>` : "") +
         `<section class="di-sec"><h4>${esc(t("Lọc theo namespace"))}</h4><button type="button" class="sel kc-sel" id="kcFilterBtn" aria-haspopup="listbox"><span class="sel-v">${esc(filter || t("Tất cả namespace"))}</span>${CH}</button></section>` +
         `<section class="di-sec"><h4>Service</h4>${tbl(["Namespace", "Tên", "Loại", "Cluster IP", "Cổng"], svcRows)}</section>` +
-        `<section class="di-sec"><h4>Deployment</h4>${tbl(["Namespace", "Tên", "Sẵn sàng", ""], depRows)}</section>`;
+        `<section class="di-sec"><h4>Deployment</h4>${tbl(["Namespace", "Tên", "Sẵn sàng", ""], depRows)}</section>` +
+        `<section class="di-sec"><h4>Secret</h4>${revealHtml}${tbl(["Namespace", "Tên", "Loại", "Khoá", ""], secRows)}</section>`;
     }
     async function run(action, args, okMsg) {
       note = t("Đang thực hiện…"); armed = "";
@@ -105,9 +108,23 @@
       if (ev.target.id === "kcApply") return load();
       const fb = ev.target.closest("#kcFilterBtn");
       if (fb) return openMenu(fb, [{ v: "", label: t("Tất cả namespace") }].concat(nsList.map((n) => ({ v: n, label: n }))), filter, (v) => { filter = v; load(); });
-      const a = ev.target.closest("[data-filter],[data-del],[data-rs]");
+      const a = ev.target.closest("[data-filter],[data-del],[data-rs],[data-sec],[data-hide],[data-copy]");
       if (!a) return;
       ev.preventDefault();
+      if (a.dataset.hide) { reveal = null; return load(); }
+      if (a.dataset.copy) { const it = reveal && reveal.items[+a.dataset.copy]; if (it) { try { navigator.clipboard.writeText(it.v); a.textContent = t("Đã chép"); } catch (_) {} } return; }
+      if (a.dataset.sec) {
+        const [n, s] = a.dataset.sec.split("|");
+        a.disabled = true;
+        return call("secret_get", [n, s]).then((out) => {
+          const e = /^ERR (.*)$/m.exec(out);
+          if (e) { note = t("Lỗi") + ": " + e[1]; reveal = null; return load(); }
+          const items = []; let cur = null;
+          out.replace(/^OK\n?/, "").split("\n").forEach((l) => { if (l.startsWith("@@KEY ")) { cur = { k: l.slice(6), v: "" }; items.push(cur); } else if (cur) cur.v += (cur.v ? "\n" : "") + l; });
+          items.forEach((it) => { it.v = it.v.replace(/\n+$/, ""); });
+          reveal = { ns: n, name: s, items }; note = ""; return load();
+        }).catch((e) => { note = t("Lỗi") + ": " + String(e && e.message ? e.message : e); return load(); });
+      }
       if (a.dataset.filter) { filter = a.dataset.filter; return load(); }
       if (a.dataset.rs) { const [n, s] = a.dataset.rs.split("|"); return run("deploy_restart", [n, s], t("Đã restart") + " " + s); }
       const n = a.dataset.del;

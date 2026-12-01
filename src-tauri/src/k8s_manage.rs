@@ -12,6 +12,8 @@ echo "@@ svc"
 $KC get svc -A -o jsonpath='{range .items[*]}{.metadata.namespace}{"\t"}{.metadata.name}{"\t"}{.spec.type}{"\t"}{.spec.clusterIP}{"\t"}{.spec.ports[*].port}{"\n"}{end}' 2>&1
 echo "@@ deploy"
 $KC get deploy -A -o jsonpath='{range .items[*]}{.metadata.namespace}{"\t"}{.metadata.name}{"\t"}{.status.readyReplicas}{"/"}{.spec.replicas}{"\n"}{end}' 2>&1
+echo "@@ secret"
+$KC get secret -A -o go-template='{{range .items}}{{if ne .type "helm.sh/release.v1"}}{{.metadata.namespace}}{{"\t"}}{{.metadata.name}}{{"\t"}}{{.type}}{{"\t"}}{{range $k,$v := .data}}{{$k}} {{end}}{{"\n"}}{{end}}{{end}}' 2>&1
 echo "@@ pods"
 $KC get pods -A -o jsonpath='{range .items[*]}{.metadata.namespace}{"\t"}{.metadata.name}{"\t"}{.status.phase}{"\n"}{end}' 2>&1
 "###;
@@ -39,6 +41,17 @@ kpick() {
 }
 "###;
 
+// Tên secret là DNS subdomain: cho phép thêm dấu chấm.
+fn dns_sub(s: Option<&String>) -> Result<String, String> {
+    let s = s.ok_or("Thiếu tham số")?;
+    let ok = !s.is_empty()
+        && s.len() <= 253
+        && s.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '.')
+        && s.chars().next().map(|c| c.is_ascii_alphanumeric()).unwrap_or(false)
+        && s.chars().last().map(|c| c.is_ascii_alphanumeric()).unwrap_or(false);
+    if ok { Ok(s.clone()) } else { Err(format!("Tên không hợp lệ: {}", s)) }
+}
+
 fn build(action: &str, args: &[String], root: bool) -> Result<String, String> {
     let q = |s: &str| crate::sh_quote(s);
     let tail = match action {
@@ -58,6 +71,16 @@ fn build(action: &str, args: &[String], root: bool) -> Result<String, String> {
             let ns = dns(args.get(0))?;
             let d = dns(args.get(1))?;
             format!("mut -n {} rollout restart deployment {}\n", q(&ns), q(&d))
+        }
+        // Xem giá trị một secret (giải mã base64 trên server). Chỉ chạy khi người dùng bấm "Xem"; không ghi log, không lưu.
+        "secret_get" => {
+            let ns = dns(args.get(0))?;
+            let n = dns_sub(args.get(1))?;
+            format!(
+                "if O=$($KC -n {} get secret {} -o go-template='{{{{range $k,$v := .data}}}}{{{{\"@@KEY \"}}}}{{{{$k}}}}{{{{\"\\n\"}}}}{{{{$v | base64decode}}}}{{{{\"\\n\"}}}}{{{{end}}}}' 2>&1); then echo OK; printf '%s\\n' \"$O\" | head -c 30000; else echo \"ERR $O\"; fi\n",
+                q(&ns),
+                q(&n)
+            )
         }
         _ => return Err("Thao tác không được hỗ trợ".to_string()),
     };
