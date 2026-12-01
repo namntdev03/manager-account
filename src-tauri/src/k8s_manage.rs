@@ -134,3 +134,36 @@ pub async fn deploy_k8s(
     .await
     .map_err(|e| e.to_string())?
 }
+
+// Mật khẩu sudo ghi nhớ nằm trong Keychain/Credential Manager của hệ điều hành (không ghi ra file).
+fn pw_key(host_id: &Option<String>, account_id: &Option<String>) -> String {
+    format!(
+        "sudo:{}:{}",
+        host_id.as_deref().filter(|s| !s.is_empty()).unwrap_or("local"),
+        account_id.as_deref().unwrap_or("")
+    )
+}
+
+#[tauri::command]
+pub fn sudo_pw_get(host_id: Option<String>, account_id: Option<String>) -> Result<Option<String>, String> {
+    match crate::entry(&pw_key(&host_id, &account_id))?.get_password() {
+        Ok(p) => Ok(Some(p)),
+        Err(keyring::Error::NoEntry) => Ok(None),
+        Err(e) => Err(format!("Lỗi keychain: {e}")),
+    }
+}
+
+#[tauri::command]
+pub fn sudo_pw_set(host_id: Option<String>, account_id: Option<String>, pw: String) -> Result<(), String> {
+    crate::entry(&pw_key(&host_id, &account_id))?
+        .set_password(&pw)
+        .map_err(|e| format!("Lỗi keychain: {e}"))
+}
+
+#[tauri::command]
+pub fn sudo_pw_clear(host_id: Option<String>, account_id: Option<String>) -> Result<(), String> {
+    match crate::entry(&pw_key(&host_id, &account_id))?.delete_credential() {
+        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Err(e) => Err(format!("Lỗi keychain: {e}")),
+    }
+}

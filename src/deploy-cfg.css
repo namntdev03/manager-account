@@ -1,11 +1,20 @@
-#depInfoDlg .kc-tbl { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
-#depInfoDlg .kc-tbl th, #depInfoDlg .kc-tbl td { text-align: left; padding: 5px 8px; border-bottom: 1px solid rgba(127,127,127,.2); word-break: break-all; }
-#depInfoDlg form.kc-new { display: flex; flex-direction: row; align-items: center; gap: 8px; width: 100%; max-height: none; margin: 6px 0 10px; }
-#depInfoDlg form.kc-new input { flex: 1 1 auto; min-width: 0; width: auto; }
-#depInfoDlg form.kc-new button { flex: 0 0 auto; white-space: nowrap; }
-#depInfoDlg .kc-sm { padding: 4px 10px; font-size: 12px; }
+/* Bảng cấu hình Kubernetes trong hộp thoại "Cấu hình" */
+#depInfoDlg .kc-root { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 14px; margin-bottom: 18px; border: 1px solid #e5e7eb; border-radius: 12px; background: #fafafa; }
+#depInfoDlg .kc-root label { display: inline-flex; gap: 8px; align-items: center; font-weight: 600; font-size: 14px; white-space: nowrap; cursor: pointer; }
+#depInfoDlg .kc-root input[type=password] { flex: 1 1 200px; min-width: 0; width: auto; padding: 9px 12px; }
+#depInfoDlg .kc-root .kc-remember { font-weight: 500; font-size: 13px; color: var(--ink-3, #6b7280); }
+#depInfoDlg form.kc-new { display: flex; flex-direction: row; align-items: center; gap: 10px; width: 100%; max-height: none; margin: 8px 0 14px; }
+#depInfoDlg form.kc-new input { flex: 1 1 auto; min-width: 0; width: auto; padding: 9px 12px; }
+#depInfoDlg .btn.kc-sm { padding: 8px 16px; font-size: 13px; line-height: 1.2; white-space: nowrap; flex: 0 0 auto; }
+#depInfoDlg .kc-tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 6px; }
+#depInfoDlg .kc-tbl th { text-align: left; padding: 10px 14px 10px 0; font-size: 12px; font-weight: 700; color: var(--ink-3, #6b7280); border-bottom: 1px solid #e5e7eb; }
+#depInfoDlg .kc-tbl td { text-align: left; padding: 10px 14px 10px 0; border-bottom: 1px solid #f0f1f3; vertical-align: middle; word-break: break-all; }
+#depInfoDlg .kc-tbl td:last-child, #depInfoDlg .kc-tbl th:last-child { text-align: right; padding-right: 0; white-space: nowrap; }
+#depInfoDlg .kc-tbl a { color: inherit; font-weight: 600; text-decoration: none; border-bottom: 1px dashed #9ca3af; }
+#depInfoDlg .kc-tbl a:hover { border-bottom-style: solid; }
+#depInfoDlg .kc-tbl .btn.kc-del { color: #b91c1c; border-color: #fecaca; }
+#depInfoDlg .kc-tbl .btn.kc-del.armed { background: #b91c1c; color: #fff; border-color: #b91c1c; }
 #depInfoDlg .kc-dim { opacity: .55; font-size: 12px; }
-#depInfoDlg .kc-note { padding: 8px 10px; border-radius: 8px; background: rgba(127,127,127,.15); font-size: 13px; }
-#depInfoDlg .kc-root { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
-#depInfoDlg .kc-root label { display: flex; gap: 6px; align-items: center; }
-#depInfoDlg .kc-root input[type=password] { flex: 1; min-width: 160px; }
+#depInfoDlg .kc-note { padding: 10px 14px; border-radius: 10px; background: rgba(127,127,127,.13); font-size: 13px; margin-bottom: 16px; }
+#depInfoDlg .di-sec { margin-bottom: 22px; }
+#depInfoDlg .di-sec h4 { margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }

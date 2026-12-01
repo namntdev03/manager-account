@@ -5,7 +5,7 @@
   const $ = (s) => document.querySelector(s);
   const t = (s) => window.I18N.t(s);
   const pick = (pair) => (window.I18N.lang === "vi" ? pair[0] : pair[1]);
-  let cur = null, fetcher = null, actor = null, seq = 0;
+  let cur = null, fetcher = null, actor = null, store = null, seq = 0;
 
   function staticDocs(d) {
     if (!d) return "";
@@ -37,7 +37,7 @@
     const my = ++seq, id = cur;
     if (window.DEPLOY_CFG && window.DEPLOY_CFG[id] && actor) {
       $("#diRefresh").disabled = false;
-      return window.DEPLOY_CFG[id]($("#diBody"), actor);
+      return window.DEPLOY_CFG[id]($("#diBody"), actor, store);
     }
     const body = $("#diBody"), docs = staticDocs((window.DEPLOY_DETAIL || {})[id]);
     $("#diRefresh").disabled = true;
@@ -49,10 +49,10 @@
     body.innerHTML = html + docs;
     $("#diRefresh").disabled = false;
   }
-  window.depInfoOpen = function (appId, fetchFn, actFn) {
+  window.depInfoOpen = function (appId, fetchFn, actFn, storeApi) {
     const app = (window.DEPLOY.APPS || []).find((a) => a.id === appId);
     if (!app) return;
-    cur = appId; fetcher = fetchFn; actor = actFn;
+    cur = appId; fetcher = fetchFn; actor = actFn; store = storeApi;
     $("#diTitle").textContent = app.name;
     $("#diSub").textContent = t(app.desc);
     $("#depInfoDlg").showModal();

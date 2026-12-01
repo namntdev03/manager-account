@@ -470,6 +470,7 @@
     "Gỡ distro WSL của Docker": "Removing Docker's WSL distros",
     "Dừng dịch vụ PostgreSQL": "Stopping the PostgreSQL service", "Gỡ PostgreSQL": "Removing PostgreSQL", "Xoá dữ liệu còn sót": "Deleting leftover data", "Xoá thư mục nginx": "Deleting the nginx folder",
     "Cách cài": "Install method",
+    "Nhớ mật khẩu (lưu trong Keychain)": "Remember password (stored in Keychain)",
     "Dùng quyền root (sudo)": "Use root (sudo)",
     "Mật khẩu sudo (không được lưu)": "sudo password (not stored)",
     "Áp dụng": "Apply",

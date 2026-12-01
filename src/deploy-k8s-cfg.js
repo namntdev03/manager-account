@@ -17,11 +17,18 @@
     : `<p class="di-sum">${esc(t("(trống)"))}</p>`;
 
   window.DEPLOY_CFG = window.DEPLOY_CFG || {};
-  window.DEPLOY_CFG.k8s = async function (body, act) {
-    let filter = "", note = "", armed = "", useRoot = false, pw = "";
+  window.DEPLOY_CFG.k8s = async function (body, act, store) {
+    let filter = "", note = "", armed = "", useRoot = false, pw = "", remember = false, saved = "";
     const call = (a, args) => act(a, args, useRoot ? pw : "");
     const bar = () => `<div class="kc-root"><label><input type="checkbox" id="kcRoot"${useRoot ? " checked" : ""} /> ${esc(t("Dùng quyền root (sudo)"))}</label>` +
-      (useRoot ? `<input type="password" id="kcPw" value="${esc(pw)}" placeholder="${esc(t("Mật khẩu sudo (không được lưu)"))}" autocomplete="off" /><button type="button" class="btn dark kc-sm" id="kcApply">${esc(t("Áp dụng"))}</button>` : "") + `</div>`;
+      (useRoot ? `<label class="kc-remember"><input type="checkbox" id="kcRem"${remember ? " checked" : ""} /> ${esc(t("Nhớ mật khẩu (lưu trong Keychain)"))}</label><input type="password" id="kcPw" value="${esc(pw)}" placeholder="${esc(t("Mật khẩu sudo (không được lưu)"))}" autocomplete="off" /><button type="button" class="btn dark kc-sm" id="kcApply">${esc(t("Áp dụng"))}</button>` : "") + `</div>`;
+    async function persist() {
+      if (!store) return;
+      try {
+        if (useRoot && remember && pw && pw !== saved) { await store.set(pw); saved = pw; }
+        else if (!remember && saved) { await store.clear(); saved = ""; }
+      } catch (_) {}
+    }
     async function load() {
       body.innerHTML = `<p class="di-sum">${esc(t("Đang đọc cấu hình từ máy đích…"))}</p>`;
       let out;
@@ -33,6 +40,7 @@
         return;
       }
       draw(parse(out));
+      persist();
     }
     function draw(d) {
       const ns = tsv(d.ns), svc = tsv(d.svc), dep = tsv(d.deploy), pods = tsv(d.pods);
@@ -40,7 +48,7 @@
       const bad = pods.filter((r) => r[2] !== "Running" && r[2] !== "Succeeded");
       const nsRows = ns.map(([n, ph]) => {
         const p = PROT.includes(n);
-        const del = p ? `<span class="kc-dim">${esc(t("hệ thống"))}</span>` : `<button type="button" class="btn ghost kc-sm" data-del="${esc(n)}">${armed === n ? esc(t("Bấm lại để xoá")) : esc(t("Xoá"))}</button>`;
+        const del = p ? `<span class="kc-dim">${esc(t("hệ thống"))}</span>` : `<button type="button" class="btn ghost kc-sm kc-del${armed === n ? " armed" : ""}" data-del="${esc(n)}">${armed === n ? esc(t("Bấm lại để xoá")) : esc(t("Xoá"))}</button>`;
         return `<tr><td><a href="#" data-filter="${esc(n)}">${esc(n)}</a></td><td>${esc(ph)}</td><td>${cnt(pods, n)}</td><td>${cnt(svc, n)}</td><td>${del}</td></tr>`;
       });
       const opts = `<option value="">${esc(t("Tất cả namespace"))}</option>` + ns.map(([n]) => `<option value="${esc(n)}"${filter === n ? " selected" : ""}>${esc(n)}</option>`).join("");
@@ -81,6 +89,7 @@
     body.onchange = (ev) => {
       if (ev.target.id === "kcFilter") { filter = ev.target.value; load(); }
       if (ev.target.id === "kcRoot") { useRoot = ev.target.checked; if (!useRoot) pw = ""; load(); }
+      if (ev.target.id === "kcRem") { remember = ev.target.checked; if (!remember) persist(); }
     };
     body.oninput = (ev) => { if (ev.target.id === "kcPw") pw = ev.target.value; };
     body.onkeydown = (ev) => { if (ev.target.id === "kcPw" && ev.key === "Enter") { ev.preventDefault(); load(); } };
@@ -90,6 +99,9 @@
       if (!/^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$/.test(n)) { note = t("Tên không hợp lệ: chỉ a-z, 0-9, dấu gạch ngang"); return load(); }
       run("ns_create", [n], t("Đã tạo namespace") + " " + n);
     };
+    if (store) {
+      try { const sp = await store.get(); if (sp) { saved = pw = sp; useRoot = remember = true; } } catch (_) {}
+    }
     await load();
   };
 })();
