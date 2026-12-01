@@ -8,7 +8,25 @@
     for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
     return btoa(bin);
   };
+  // Bảng secret: cột khoá (chip nếu ≤ 2 khoá, ô chọn nhiều nếu nhiều hơn), giá trị mở ngay dưới dòng đang xem.
+  const CH = '<svg class="sel-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+  const keysOf = (str) => (str || "").trim().split(" ").filter(Boolean);
+  const label = (sel, total) => (sel.length === total ? t("Tất cả khoá") + " (" + total + ")" : sel.length + "/" + total + " " + t("khoá"));
+  function revPanel(id, r) {
+    return `<tr class="kc-revrow"><td colspan="5"><div class="kc-reveal"><p class="kc-warn">${esc(t("Giá trị nhạy cảm: không được lưu, chỉ hiện trong cửa sổ này."))}</p>` +
+      (r.items.length ? r.items.map((it, i) => `<div class="kc-kv"><span>${esc(it.k)}</span><pre class="di-pre">${esc(it.v)}</pre><button type="button" class="btn ghost kc-sm" data-copy="${esc(id)}|${i}">${esc(t("Sao chép"))}</button></div>`).join("") : `<p class="di-sum">${esc(t("(trống)"))}</p>`) +
+      `</div></td></tr>`;
+  }
+  function rows(list, st) {
+    return list.map(([n, s, ty, ks]) => {
+      const id = n + "|" + s, keys = keysOf(ks), many = keys.length > 2, sel = st.ksel[id] || keys;
+      const cell = many ? `<button type="button" class="sel kc-sel kc-keysel" data-ksel="${esc(id)}"><span class="sel-v">${esc(label(sel, keys.length))}</span>${CH}</button>` : keys.map((k) => `<span class="kc-chip">${esc(k)}</span>`).join("");
+      const view = st.rev[id] ? `<button type="button" class="btn ghost kc-sm" data-hide="${esc(id)}">${esc(t("Ẩn"))}</button>` : `<button type="button" class="btn ghost kc-sm" data-sec="${esc(id)}">${esc(t("Xem"))}</button>`;
+      return `<tr><td>${esc(n)}</td><td>${esc(s)}</td><td>${esc(ty)}</td><td class="kc-keys">${cell}</td><td>${view} <button type="button" class="btn ghost kc-sm" data-esec="${esc(id)}">${esc(t("Sửa"))}</button></td></tr>` + (st.rev[id] ? revPanel(id, st.rev[id]) : "");
+    });
+  }
   window.K8sSecretEd = {
+    rows, label, keysOf,
     blank: (ns) => ({ mode: "new", ns, name: "", rows: [{ k: "", v: "" }], orig: [] }),
     fromItems: (ns, name, items) => ({ mode: "edit", ns, name, rows: items.map((i) => ({ k: i.k, v: i.v })), orig: items.map((i) => i.k) }),
     html(ed) {

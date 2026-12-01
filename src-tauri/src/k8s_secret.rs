@@ -5,7 +5,7 @@
 const MAX_PAIRS: usize = 100;
 const MAX_BYTES: usize = 1_000_000;
 
-fn valid_key(k: &str) -> bool {
+pub fn valid_key(k: &str) -> bool {
     !k.is_empty()
         && k.len() <= 253
         && k != "."

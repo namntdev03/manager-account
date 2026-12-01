@@ -16,35 +16,11 @@
     ? `<table class="kc-tbl"><thead><tr>${head.map((h) => `<th>${esc(t(h))}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>`
     : `<p class="di-sum">${esc(t("(trống)"))}</p>`;
 
-  const CH = '<svg class="sel-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
-  const CK = '<svg class="sel-ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
-  let menu = null;
-  function closeMenu() { if (menu) { menu.btn.classList.remove("open"); menu.el.remove(); menu = null; } }
-  function openMenu(btn, options, cur, pickFn) {
-    if (menu && menu.btn === btn) return closeMenu();
-    closeMenu();
-    const el = document.createElement("div");
-    el.className = "sel-menu";
-    el.setAttribute("role", "listbox");
-    el.innerHTML = options.map((o) => `<div class="sel-item${o.v === cur ? " on" : ""}" role="option" data-v="${esc(o.v)}"><span class="sel-l">${esc(o.label)}</span>${o.v === cur ? CK : ""}</div>`).join("");
-    document.getElementById("depInfoDlg").appendChild(el); // phải nằm trong dialog, nếu không sẽ bị che
-    const r = btn.getBoundingClientRect();
-    el.style.minWidth = r.width + "px";
-    el.style.left = r.left + "px";
-    const below = window.innerHeight - r.bottom;
-    if (below < el.offsetHeight + 12 && r.top > below) el.style.bottom = window.innerHeight - r.top + 6 + "px";
-    else el.style.top = r.bottom + 6 + "px";
-    btn.classList.add("open");
-    menu = { btn, el };
-    el.addEventListener("click", (e) => { const it = e.target.closest(".sel-item"); if (!it) return; closeMenu(); pickFn(it.dataset.v); });
-  }
-  document.addEventListener("mousedown", (e) => { if (menu && !menu.el.contains(e.target) && !menu.btn.contains(e.target)) closeMenu(); });
-  document.addEventListener("scroll", (e) => { if (menu && !menu.el.contains(e.target)) closeMenu(); }, true);
-  window.addEventListener("resize", closeMenu);
+  const { CH, openMenu } = window.K8sMenu;
 
   window.DEPLOY_CFG = window.DEPLOY_CFG || {};
   window.DEPLOY_CFG.k8s = async function (body, act, store) {
-    let data = null, edit = null, nsList = [], reveal = null, filter = "", note = "", armed = "", useRoot = false, pw = "", remember = false, saved = "";
+    let data = null, edit = null, nsList = [], rev = {}, ksel = {}, filter = "", note = "", armed = "", useRoot = false, pw = "", remember = false, saved = "";
     const call = (a, args) => act(a, args, useRoot ? pw : "");
     const bar = () => `<div class="kc-root"><label><input type="checkbox" id="kcRoot"${useRoot ? " checked" : ""} /> ${esc(t("Dùng quyền root (sudo)"))}</label>` +
       (useRoot ? `<label class="kc-remember"><input type="checkbox" id="kcRem"${remember ? " checked" : ""} /> ${esc(t("Nhớ mật khẩu (lưu trong Keychain)"))}</label><input type="password" id="kcPw" value="${esc(pw)}" placeholder="${esc(t("Mật khẩu sudo (không được lưu)"))}" autocomplete="off" /><button type="button" class="btn dark kc-sm" id="kcApply">${esc(t("Áp dụng"))}</button>` : "") + `</div>`;
@@ -89,8 +65,7 @@
       nsList = ns.map((r) => r[0]);
       const f = (r) => !filter || r[0] === filter;
       const svcRows = svc.filter(f).map(([n, s, ty, ip, ports]) => `<tr><td>${esc(n)}</td><td>${esc(s)}</td><td>${esc(ty)}</td><td>${esc(ip)}</td><td>${esc(ports)}</td></tr>`);
-      const secRows = sec.filter(f).map(([n, s, ty, keys]) => `<tr><td>${esc(n)}</td><td>${esc(s)}</td><td>${esc(ty)}</td><td class="kc-keys">${(keys || "").trim().split(" ").filter(Boolean).map((k) => `<span class="kc-chip">${esc(k)}</span>`).join("")}</td><td><button type="button" class="btn ghost kc-sm" data-sec="${esc(n)}|${esc(s)}">${esc(t("Xem"))}</button> <button type="button" class="btn ghost kc-sm" data-esec="${esc(n)}|${esc(s)}">${esc(t("Sửa"))}</button></td></tr>`);
-      const revealHtml = reveal ? `<div class="kc-reveal"><div class="kc-reveal-h"><b>${esc(reveal.ns)}/${esc(reveal.name)}</b><button type="button" class="btn ghost kc-sm" data-hide="1">${esc(t("Ẩn"))}</button></div><p class="kc-warn">${esc(t("Giá trị nhạy cảm: không được lưu, chỉ hiện trong cửa sổ này."))}</p>` + (reveal.items.length ? reveal.items.map((it, i) => `<div class="kc-kv"><span>${esc(it.k)}</span><pre class="di-pre">${esc(it.v)}</pre><button type="button" class="btn ghost kc-sm" data-copy="${i}">${esc(t("Sao chép"))}</button></div>`).join("") : `<p class="di-sum">${esc(t("(trống)"))}</p>`) + `</div>` : "";
+      const secRows = window.K8sSecretEd.rows(sec.filter(f), { rev, ksel });
       const depRows = dep.filter(f).map(([n, s, rd]) => `<tr><td>${esc(n)}</td><td>${esc(s)}</td><td>${esc(rd.startsWith("/") ? "0" + rd : rd)}</td><td><button type="button" class="btn ghost kc-sm" data-rs="${esc(n)}|${esc(s)}">${esc(t("Restart"))}</button></td></tr>`);
       body.innerHTML = bar() +
         (note ? `<p class="kc-note">${esc(note)}</p>` : "") +
@@ -102,10 +77,11 @@
         `<section class="di-sec"><h4>${esc(t("Lọc theo namespace"))}</h4><button type="button" class="sel kc-sel" id="kcFilterBtn" aria-haspopup="listbox"><span class="sel-v">${esc(filter || t("Tất cả namespace"))}</span>${CH}</button></section>` +
         `<section class="di-sec"><h4>Service</h4>${tbl(["Namespace", "Tên", "Loại", "Cluster IP", "Cổng"], svcRows)}</section>` +
         `<section class="di-sec"><h4>Deployment</h4>${tbl(["Namespace", "Tên", "Sẵn sàng", ""], depRows)}</section>` +
-        `<section class="di-sec"><h4>Secret <button type="button" class="btn ghost kc-sm" data-enew="1">${esc(t("+ Thêm secret"))}</button></h4>${note ? `<p class="kc-note">${esc(note)}</p>` : ""}${edit ? window.K8sSecretEd.html(edit) : ""}${revealHtml}${tbl(["Namespace", "Tên", "Loại", "Khoá", ""], secRows).replace("kc-tbl", "kc-tbl kc-sec")}</section>`;
+        `<section class="di-sec"><h4>Secret <button type="button" class="btn ghost kc-sm" data-enew="1">${esc(t("+ Thêm secret"))}</button></h4>${note ? `<p class="kc-note">${esc(note)}</p>` : ""}${edit ? window.K8sSecretEd.html(edit) : ""}${tbl(["Namespace", "Tên", "Loại", "Khoá", ""], secRows).replace("kc-tbl", "kc-tbl kc-sec")}</section>`;
     }
-    async function getItems(n, s) {
-      const out = await call("secret_get", [n, s]);
+    const secKeys = (id) => { const r = tsv((data || {}).secret).find((x) => x[0] + "|" + x[1] === id); return r ? window.K8sSecretEd.keysOf(r[3]) : []; };
+    async function getItems(n, s, keys) {
+      const out = await call("secret_get", [n, s].concat(keys || []));
       const e = /^ERR (.*)$/m.exec(out);
       if (e) throw new Error(e[1]);
       const items = []; let cur = null;
@@ -121,7 +97,7 @@
         const out = await call("secret_set", r.args);
         const e = /^ERR (.*)$/m.exec(out);
         if (e) note = t("Lỗi") + ": " + e[1];
-        else { note = t("Đã lưu secret") + " " + r.name; edit = null; reveal = null; }
+        else { note = t("Đã lưu secret") + " " + r.name; edit = null; }
       } catch (e) { note = t("Lỗi") + ": " + String(e && e.message ? e.message : e); }
       await load(true);
     }
@@ -138,6 +114,11 @@
       if (ev.target.id === "kcApply") return load();
       const fb = ev.target.closest("#kcFilterBtn");
       if (fb) return openMenu(fb, [{ v: "", label: t("Tất cả namespace") }].concat(nsList.map((n) => ({ v: n, label: n }))), filter, (v) => { filter = v; redraw(); });
+      const kb = ev.target.closest("[data-ksel]");
+      if (kb) {
+        const id = kb.dataset.ksel, keys = secKeys(id);
+        return window.K8sMenu.openMulti(kb, keys, ksel[id] || keys, (arr) => { ksel[id] = arr; kb.querySelector(".sel-v").textContent = window.K8sSecretEd.label(arr, keys.length); });
+      }
       const nb = ev.target.closest("#kcEdNs");
       if (nb) return openMenu(nb, nsList.map((n) => ({ v: n, label: n })), edit.ns, (v) => { edit.ns = v; redraw(); });
       const a = ev.target.closest("[data-filter],[data-del],[data-rs],[data-sec],[data-hide],[data-copy],[data-enew],[data-esec],[data-esave],[data-ecancel],[data-eadd],[data-erm]");
@@ -151,22 +132,25 @@
       if (a.dataset.esec) {
         const [n, s] = a.dataset.esec.split("|");
         a.disabled = true;
-        return getItems(n, s).then((items) => { edit = window.K8sSecretEd.fromItems(n, s, items); reveal = null; note = ""; redraw(); })
+        return getItems(n, s).then((items) => { edit = window.K8sSecretEd.fromItems(n, s, items); note = ""; redraw(); })
           .catch((e) => { note = t("Lỗi") + ": " + String(e && e.message ? e.message : e); redraw(); });
       }
-      if (a.dataset.hide) { reveal = null; return redraw(); }
-      if (a.dataset.copy) { const it = reveal && reveal.items[+a.dataset.copy]; if (it) { try { navigator.clipboard.writeText(it.v); a.textContent = t("Đã chép"); } catch (_) {} } return; }
+      if (a.dataset.hide) { delete rev[a.dataset.hide]; return redraw(); }
+      if (a.dataset.copy) {
+        const [id, i] = [a.dataset.copy.slice(0, a.dataset.copy.lastIndexOf("|")), +a.dataset.copy.slice(a.dataset.copy.lastIndexOf("|") + 1)];
+        const it = rev[id] && rev[id].items[i];
+        if (it) { try { navigator.clipboard.writeText(it.v); a.textContent = t("Đã chép"); } catch (_) {} }
+        return;
+      }
       if (a.dataset.sec) {
-        const [n, s] = a.dataset.sec.split("|");
+        const id = a.dataset.sec, [n, s] = id.split("|"), keys = secKeys(id);
+        const sel = ksel[id] || keys;
+        if (!sel.length) { note = t("Chọn ít nhất một khoá để xem"); return redraw(); }
         a.disabled = true;
-        return call("secret_get", [n, s]).then((out) => {
-          const e = /^ERR (.*)$/m.exec(out);
-          if (e) { note = t("Lỗi") + ": " + e[1]; reveal = null; return redraw(); }
-          const items = []; let cur = null;
-          out.replace(/^OK\n?/, "").split("\n").forEach((l) => { if (l.startsWith("@@KEY ")) { cur = { k: l.slice(6), v: "" }; items.push(cur); } else if (cur) cur.v += (cur.v ? "\n" : "") + l; });
-          items.forEach((it) => { it.v = it.v.replace(/\n+$/, ""); });
-          reveal = { ns: n, name: s, items }; note = ""; return redraw();
-        }).catch((e) => { note = t("Lỗi") + ": " + String(e && e.message ? e.message : e); return redraw(); });
+        // chỉ gửi danh sách khoá khi người dùng chọn một phần (server chỉ giải mã đúng các khoá đó)
+        return getItems(n, s, sel.length === keys.length ? [] : sel)
+          .then((items) => { rev[id] = { items }; note = ""; redraw(); })
+          .catch((e) => { note = t("Lỗi") + ": " + String(e && e.message ? e.message : e); redraw(); });
       }
       if (a.dataset.filter) { filter = a.dataset.filter; return redraw(); }
       if (a.dataset.rs) { const [n, s] = a.dataset.rs.split("|"); return run("deploy_restart", [n, s], t("Đã restart") + " " + s); }

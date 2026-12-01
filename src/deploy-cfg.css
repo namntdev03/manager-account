@@ -44,3 +44,6 @@
 #depInfoDlg .kc-grow { flex: 1; }
 #depInfoDlg .di-sec h4 .btn { margin-left: auto; }
 @media (max-width: 720px) { #depInfoDlg .kc-edit-kv, #depInfoDlg .kc-edit-meta { grid-template-columns: 1fr; } }
+#depInfoDlg .kc-sec td.kc-keys .sel.kc-keysel { min-width: 200px; padding: 7px 12px; font-size: 12.5px; }
+#depInfoDlg .kc-revrow td { padding: 0 0 14px; border-bottom: 1px solid #f0f1f3; white-space: normal; }
+#depInfoDlg .kc-revrow .kc-reveal { margin: 0; }

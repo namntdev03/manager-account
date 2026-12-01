@@ -94,10 +94,25 @@ fn build(action: &str, args: &[String], root: bool) -> Result<String, String> {
         "secret_get" => {
             let ns = dns(args.get(0))?;
             let n = dns_sub(args.get(1))?;
+            // args[2..]: các khoá cần xem (rỗng = tất cả). Chỉ giải mã đúng những khoá được chọn.
+            let keys = args.get(2..).unwrap_or(&[]);
+            let tpl = if keys.is_empty() {
+                "{{range $k,$v := .data}}{{\"@@KEY \"}}{{$k}}{{\"\\n\"}}{{$v | base64decode}}{{\"\\n\"}}{{end}}".to_string()
+            } else {
+                let mut t = String::new();
+                for k in keys {
+                    if !crate::k8s_secret::valid_key(k) {
+                        return Err(format!("Tên khoá không hợp lệ: {}", k));
+                    }
+                    t.push_str(&format!("{{{{\"@@KEY {k}\"}}}}{{{{\"\\n\"}}}}{{{{index .data \"{k}\" | base64decode}}}}{{{{\"\\n\"}}}}"));
+                }
+                t
+            };
             format!(
-                "if O=$($KC -n {} get secret {} -o go-template='{{{{range $k,$v := .data}}}}{{{{\"@@KEY \"}}}}{{{{$k}}}}{{{{\"\\n\"}}}}{{{{$v | base64decode}}}}{{{{\"\\n\"}}}}{{{{end}}}}' 2>&1); then echo OK; printf '%s\\n' \"$O\" | head -c 30000; else echo \"ERR $O\"; fi\n",
+                "if O=$($KC -n {} get secret {} -o go-template={} 2>&1); then echo OK; printf '%s\\n' \"$O\" | head -c 30000; else echo \"ERR $O\"; fi\n",
                 q(&ns),
-                q(&n)
+                q(&n),
+                q(&tpl)
             )
         }
         "secret_set" => {
