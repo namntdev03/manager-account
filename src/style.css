@@ -48,6 +48,7 @@ button { font-family: inherit; }
   background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(12px);
   border-right: 1px solid var(--line);
   padding: 14px; display: flex; flex-direction: column; justify-content: space-between;
+  overflow-y: auto; overscroll-behavior: contain; /* cửa sổ thấp hoặc nhiều tài khoản: thanh bên cuộn được */
 }
 .brand { display: flex; align-items: center; gap: 12px; padding: 8px 6px; margin-bottom: 14px; }
 .brand-logo {
