@@ -47,3 +47,5 @@
 #depInfoDlg .kc-sec td.kc-keys .sel.kc-keysel { min-width: 200px; padding: 7px 12px; font-size: 12.5px; }
 #depInfoDlg .kc-revrow td { padding: 0 0 14px; border-bottom: 1px solid #f0f1f3; white-space: normal; }
 #depInfoDlg .kc-revrow .kc-reveal { margin: 0; }
+#depInfoDlg .kc-tbl .kc-revrow td, #depInfoDlg .kc-tbl .kc-revrow td:last-child { text-align: left; white-space: normal; }
+#depInfoDlg .kc-reveal, #depInfoDlg .kc-reveal .di-pre, #depInfoDlg .kc-kv > span { text-align: left; }
