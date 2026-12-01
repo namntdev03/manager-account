@@ -1,0 +1,7 @@
+#depInfoDlg .kc-tbl { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+#depInfoDlg .kc-tbl th, #depInfoDlg .kc-tbl td { text-align: left; padding: 5px 8px; border-bottom: 1px solid rgba(127,127,127,.2); word-break: break-all; }
+#depInfoDlg .kc-new { display: flex; gap: 8px; margin: 6px 0 10px; }
+#depInfoDlg .kc-new input { flex: 1; min-width: 0; }
+#depInfoDlg .kc-sm { padding: 4px 10px; font-size: 12px; }
+#depInfoDlg .kc-dim { opacity: .55; font-size: 12px; }
+#depInfoDlg .kc-note { padding: 8px 10px; border-radius: 8px; background: rgba(127,127,127,.15); font-size: 13px; }

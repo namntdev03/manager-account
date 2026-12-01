@@ -1,0 +1,82 @@
+// Bảng cấu hình Kubernetes: xem node/namespace/service/deployment thật, tạo/xoá namespace, restart deployment.
+(function () {
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const t = (s) => window.I18N.t(s);
+  const PROT = ["default", "kube-system", "kube-public", "kube-node-lease"];
+  function parse(out) {
+    const d = {}; let k = null;
+    String(out || "").split("\n").forEach((l) => {
+      if (l.startsWith("@@ ")) { k = l.slice(3).trim(); d[k] = []; }
+      else if (k && l.trim()) d[k].push(l);
+    });
+    return d;
+  }
+  const tsv = (a) => (a || []).map((l) => l.split("\t"));
+  const tbl = (head, rows) => rows.length
+    ? `<table class="kc-tbl"><thead><tr>${head.map((h) => `<th>${esc(t(h))}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>`
+    : `<p class="di-sum">${esc(t("(trống)"))}</p>`;
+
+  window.DEPLOY_CFG = window.DEPLOY_CFG || {};
+  window.DEPLOY_CFG.k8s = async function (body, act) {
+    let filter = "", note = "", armed = "";
+    async function load() {
+      body.innerHTML = `<p class="di-sum">${esc(t("Đang đọc cấu hình từ máy đích…"))}</p>`;
+      let out;
+      try { out = await act("list", []); } catch (e) { body.innerHTML = `<p class="di-err">${esc(String(e && e.message ? e.message : e))}</p>`; return; }
+      const err = /^ERR (.*)$/m.exec(out);
+      if (err) { body.innerHTML = `<p class="di-err">${esc(err[1])}</p>`; return; }
+      draw(parse(out));
+    }
+    function draw(d) {
+      const ns = tsv(d.ns), svc = tsv(d.svc), dep = tsv(d.deploy), pods = tsv(d.pods);
+      const cnt = (rows, n) => rows.filter((r) => r[0] === n).length;
+      const bad = pods.filter((r) => r[2] !== "Running" && r[2] !== "Succeeded");
+      const nsRows = ns.map(([n, ph]) => {
+        const p = PROT.includes(n);
+        const del = p ? `<span class="kc-dim">${esc(t("hệ thống"))}</span>` : `<button type="button" class="btn ghost kc-sm" data-del="${esc(n)}">${armed === n ? esc(t("Bấm lại để xoá")) : esc(t("Xoá"))}</button>`;
+        return `<tr><td><a href="#" data-filter="${esc(n)}">${esc(n)}</a></td><td>${esc(ph)}</td><td>${cnt(pods, n)}</td><td>${cnt(svc, n)}</td><td>${del}</td></tr>`;
+      });
+      const opts = `<option value="">${esc(t("Tất cả namespace"))}</option>` + ns.map(([n]) => `<option value="${esc(n)}"${filter === n ? " selected" : ""}>${esc(n)}</option>`).join("");
+      const f = (r) => !filter || r[0] === filter;
+      const svcRows = svc.filter(f).map(([n, s, ty, ip, ports]) => `<tr><td>${esc(n)}</td><td>${esc(s)}</td><td>${esc(ty)}</td><td>${esc(ip)}</td><td>${esc(ports)}</td></tr>`);
+      const depRows = dep.filter(f).map(([n, s, rd]) => `<tr><td>${esc(n)}</td><td>${esc(s)}</td><td>${esc(rd.startsWith("/") ? "0" + rd : rd)}</td><td><button type="button" class="btn ghost kc-sm" data-rs="${esc(n)}|${esc(s)}">${esc(t("Restart"))}</button></td></tr>`);
+      body.innerHTML =
+        (note ? `<p class="kc-note">${esc(note)}</p>` : "") +
+        `<section class="di-sec"><h4>${esc(t("Node"))}</h4><pre class="di-pre">${esc((d.nodes || []).join("\n") || t("(trống)"))}</pre></section>` +
+        `<section class="di-sec"><h4>${esc(t("Namespace"))}</h4>` +
+        `<form class="kc-new"><input id="kcName" placeholder="${esc(t("tên-namespace"))}" autocomplete="off" spellcheck="false" /><button type="submit" class="btn dark kc-sm">${esc(t("Tạo namespace"))}</button></form>` +
+        tbl(["Tên", "Trạng thái", "Pod", "Service", ""], nsRows) + `</section>` +
+        (bad.length ? `<section class="di-sec"><h4>${esc(t("Pod chưa ở trạng thái Running"))}</h4><pre class="di-pre">${esc(bad.slice(0, 20).map((r) => r[0] + "/" + r[1] + "  " + r[2]).join("\n"))}</pre></section>` : "") +
+        `<section class="di-sec"><h4>${esc(t("Lọc theo namespace"))} <select id="kcFilter">${opts}</select></h4></section>` +
+        `<section class="di-sec"><h4>Service</h4>${tbl(["Namespace", "Tên", "Loại", "Cluster IP", "Cổng"], svcRows)}</section>` +
+        `<section class="di-sec"><h4>Deployment</h4>${tbl(["Namespace", "Tên", "Sẵn sàng", ""], depRows)}</section>`;
+    }
+    async function run(action, args, okMsg) {
+      note = t("Đang thực hiện…"); armed = "";
+      try {
+        const out = await act(action, args);
+        const e = /^ERR (.*)$/m.exec(out);
+        note = e ? t("Lỗi") + ": " + e[1] : okMsg;
+      } catch (e) { note = t("Lỗi") + ": " + String(e && e.message ? e.message : e); }
+      await load();
+    }
+    body.onclick = (ev) => {
+      const a = ev.target.closest("[data-filter],[data-del],[data-rs]");
+      if (!a) return;
+      ev.preventDefault();
+      if (a.dataset.filter) { filter = a.dataset.filter; return load(); }
+      if (a.dataset.rs) { const [n, s] = a.dataset.rs.split("|"); return run("deploy_restart", [n, s], t("Đã restart") + " " + s); }
+      const n = a.dataset.del;
+      if (armed !== n) { armed = n; a.textContent = t("Bấm lại để xoá"); return; }
+      run("ns_delete", [n], t("Đã yêu cầu xoá namespace") + " " + n);
+    };
+    body.onchange = (ev) => { if (ev.target.id === "kcFilter") { filter = ev.target.value; load(); } };
+    body.onsubmit = (ev) => {
+      ev.preventDefault();
+      const n = body.querySelector("#kcName").value.trim();
+      if (!/^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$/.test(n)) { note = t("Tên không hợp lệ: chỉ a-z, 0-9, dấu gạch ngang"); return load(); }
+      run("ns_create", [n], t("Đã tạo namespace") + " " + n);
+    };
+    await load();
+  };
+})();

@@ -1168,7 +1168,7 @@
     if (tb) { depTab = tb.dataset.tab; try { sessionStorage.setItem("depTab", depTab); } catch { /* bỏ qua */ } return renderDepGrid(); }
     if (e.target.closest("#depRecheck")) { depLoadVersions(true); return depDetect(true); }
     const b = e.target.closest("[data-act]");
-    if (b && b.dataset.act === "info") { const ap = DEPLOY.APPS.find((x) => x.id === b.dataset.app); $("#diInstall").disabled = !!ap && !depSupport(ap).ok && !depSt.ver[ap.id]; return window.depInfoOpen(b.dataset.app, (id) => invoke("deploy_inspect", { hostId: depTarget() || null, accountId: depTarget() ? depAcc() || null : null, appId: id })); }
+    if (b && b.dataset.act === "info") { const ap = DEPLOY.APPS.find((x) => x.id === b.dataset.app); $("#diInstall").disabled = !!ap && !depSupport(ap).ok && !depSt.ver[ap.id]; return window.depInfoOpen(b.dataset.app, (id) => invoke("deploy_inspect", { hostId: depTarget() || null, accountId: depTarget() ? depAcc() || null : null, appId: id }), (action, args) => invoke("deploy_k8s", { hostId: depTarget() || null, accountId: depTarget() ? depAcc() || null : null, action, args })); }
     if (b && b.dataset.act === "install") openDepDlg(b.dataset.app);
   });
   function depRenderVersions(keep) {

@@ -1,5 +1,6 @@
 mod inspect;
 mod inspect_setup;
+mod k8s_manage;
 use serde::{Deserialize, Serialize};
 use portable_pty::{native_pty_system, Child, CommandBuilder, MasterPty, PtySize};
 use base64::Engine as _;
@@ -3712,7 +3713,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             user_home, get_stats, get_security, set_security, reveal_passphrase, backup_export, backup_inspect, backup_import, ssh_keygen, ssh_public_key, open_url, rules_list, rules_save, rules_delete, rules_sync, reveal_secret, reveal_password, list_hosts, save_host, delete_host, sftp_list, sftp_download, sftp_upload, sftp_mkdir, sftp_rename, sftp_remove, term_open,
-            deploy_run, deploy_detect, deploy_inspect, deploy_versions, term_write, term_resize, term_close,
+            deploy_run, deploy_detect, deploy_inspect, k8s_manage::deploy_k8s, deploy_versions, term_write, term_resize, term_close,
             list_profiles,
             save_profile,
             delete_profile,
