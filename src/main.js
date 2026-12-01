@@ -1111,12 +1111,12 @@
       ? `<span class="dep-st ok"><i class="st live"></i>${t("Đã cài")} · ${esc(v)}${depSt.via[id] ? " · " + esc(depViaName(depSt.via[id])) : ""}</span>`
       : `<span class="dep-st">${t("Chưa cài")}</span>`;
   }
-  // nhóm hiển thị trong menu Deployment: pkg = gói cài đặt, cicd = CI/CD, setup = thiết lập server
-  const DEP_GROUP = { jenkins: "cicd", argocd: "cicd", harbor: "cicd", pipeline: "cicd", harden: "setup", https: "setup", monitor: "setup", backup: "setup" };
+  // nhóm hiển thị trong menu Deployment: pkg = gói cài đặt, setup = thiết lập server
+  const DEP_GROUP = { harden: "setup", https: "setup", monitor: "setup", backup: "setup" };
   const depGroup = (a) => a.group || DEP_GROUP[a.id] || "pkg";
   let depTab = "pkg";
   try { depTab = sessionStorage.getItem("depTab") || "pkg"; } catch { /* bỏ qua */ }
-  if (!["pkg", "cicd", "setup"].includes(depTab)) depTab = "pkg";
+  if (!["pkg", "setup"].includes(depTab)) depTab = "pkg";
   function renderDepGrid() {
     document.querySelectorAll("#depTabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === depTab));
     const apps = DEPLOY.APPS.filter((a) => depGroup(a) === depTab).map((a) => {
