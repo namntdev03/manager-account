@@ -12,15 +12,19 @@
     else w.close();
   });
   // dải mờ ở mép trên/dưới chỉ bật khi còn nội dung bị cuộn khuất
+  // Vùng nội dung (.main) là nơi duy nhất cuộn; thanh bên có cuộn riêng của nó
+  const mainEl = document.querySelector(".main");
   const updFade = () => {
-    const el = document.documentElement;
-    const y = window.scrollY, max = el.scrollHeight - window.innerHeight;
-    el.classList.toggle("fade-t", y > 2);
-    el.classList.toggle("fade-b", max - y > 2);
+    const y = mainEl.scrollTop, max = mainEl.scrollHeight - mainEl.clientHeight;
+    document.documentElement.classList.toggle("fade-t", y > 2);
+    document.documentElement.classList.toggle("fade-b", max - y > 2);
   };
-  window.addEventListener("scroll", updFade, { passive: true });
+  let fadeRaf = 0;
+  const fadeSoon = () => { if (!fadeRaf) fadeRaf = requestAnimationFrame(() => { fadeRaf = 0; updFade(); }); };
+  mainEl.addEventListener("scroll", updFade, { passive: true });
   window.addEventListener("resize", updFade);
-  new ResizeObserver(updFade).observe(document.body);
+  new ResizeObserver(updFade).observe(mainEl);
+  new MutationObserver(fadeSoon).observe(mainEl, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
   setTimeout(updFade, 0);
   const invoke = T.core.invoke;
   const dialogApi = T.dialog;
