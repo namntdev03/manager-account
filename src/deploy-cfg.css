@@ -49,3 +49,5 @@
 #depInfoDlg .kc-revrow .kc-reveal { margin: 0; }
 #depInfoDlg .kc-tbl .kc-revrow td, #depInfoDlg .kc-tbl .kc-revrow td:last-child { text-align: left; white-space: normal; }
 #depInfoDlg .kc-reveal, #depInfoDlg .kc-reveal .di-pre, #depInfoDlg .kc-kv > span { text-align: left; }
+/* tiêu đề từng mục: đậm, tối hơn và có vạch nhấn bên trái */
+#depInfoDlg .di-sec > h4 { font-size: 13.5px; font-weight: 800; letter-spacing: .06em; color: #111827; padding-left: 10px; border-left: 3px solid #111827; line-height: 1.3; }
