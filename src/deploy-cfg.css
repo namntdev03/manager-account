@@ -18,3 +18,7 @@
 #depInfoDlg .kc-note { padding: 10px 14px; border-radius: 10px; background: rgba(127,127,127,.13); font-size: 13px; margin-bottom: 16px; }
 #depInfoDlg .di-sec { margin-bottom: 22px; }
 #depInfoDlg .di-sec h4 { margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }
+#depInfoDlg .sel.kc-sel { width: auto; min-width: 260px; max-width: 100%; margin-top: 0; color: #111; background: #f9fafb; border: 1px solid #e5e7eb; padding: 10px 14px; font-size: 13px; }
+#depInfoDlg .sel.kc-sel:hover { background: #f3f4f6; border-color: #d1d5db; }
+#depInfoDlg .sel.kc-sel:focus-visible, #depInfoDlg .sel.kc-sel.open { outline: 2px solid #000; outline-offset: 1px; background: #fff; }
+#depInfoDlg .sel-menu { z-index: 5; }

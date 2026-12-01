@@ -16,9 +16,35 @@
     ? `<table class="kc-tbl"><thead><tr>${head.map((h) => `<th>${esc(t(h))}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>`
     : `<p class="di-sum">${esc(t("(trống)"))}</p>`;
 
+  const CH = '<svg class="sel-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+  const CK = '<svg class="sel-ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+  let menu = null;
+  function closeMenu() { if (menu) { menu.btn.classList.remove("open"); menu.el.remove(); menu = null; } }
+  function openMenu(btn, options, cur, pickFn) {
+    if (menu && menu.btn === btn) return closeMenu();
+    closeMenu();
+    const el = document.createElement("div");
+    el.className = "sel-menu";
+    el.setAttribute("role", "listbox");
+    el.innerHTML = options.map((o) => `<div class="sel-item${o.v === cur ? " on" : ""}" role="option" data-v="${esc(o.v)}"><span class="sel-l">${esc(o.label)}</span>${o.v === cur ? CK : ""}</div>`).join("");
+    document.getElementById("depInfoDlg").appendChild(el); // phải nằm trong dialog, nếu không sẽ bị che
+    const r = btn.getBoundingClientRect();
+    el.style.minWidth = r.width + "px";
+    el.style.left = r.left + "px";
+    const below = window.innerHeight - r.bottom;
+    if (below < el.offsetHeight + 12 && r.top > below) el.style.bottom = window.innerHeight - r.top + 6 + "px";
+    else el.style.top = r.bottom + 6 + "px";
+    btn.classList.add("open");
+    menu = { btn, el };
+    el.addEventListener("click", (e) => { const it = e.target.closest(".sel-item"); if (!it) return; closeMenu(); pickFn(it.dataset.v); });
+  }
+  document.addEventListener("mousedown", (e) => { if (menu && !menu.el.contains(e.target) && !menu.btn.contains(e.target)) closeMenu(); });
+  document.addEventListener("scroll", (e) => { if (menu && !menu.el.contains(e.target)) closeMenu(); }, true);
+  window.addEventListener("resize", closeMenu);
+
   window.DEPLOY_CFG = window.DEPLOY_CFG || {};
   window.DEPLOY_CFG.k8s = async function (body, act, store) {
-    let filter = "", note = "", armed = "", useRoot = false, pw = "", remember = false, saved = "";
+    let nsList = [], filter = "", note = "", armed = "", useRoot = false, pw = "", remember = false, saved = "";
     const call = (a, args) => act(a, args, useRoot ? pw : "");
     const bar = () => `<div class="kc-root"><label><input type="checkbox" id="kcRoot"${useRoot ? " checked" : ""} /> ${esc(t("Dùng quyền root (sudo)"))}</label>` +
       (useRoot ? `<label class="kc-remember"><input type="checkbox" id="kcRem"${remember ? " checked" : ""} /> ${esc(t("Nhớ mật khẩu (lưu trong Keychain)"))}</label><input type="password" id="kcPw" value="${esc(pw)}" placeholder="${esc(t("Mật khẩu sudo (không được lưu)"))}" autocomplete="off" /><button type="button" class="btn dark kc-sm" id="kcApply">${esc(t("Áp dụng"))}</button>` : "") + `</div>`;
@@ -51,7 +77,7 @@
         const del = p ? `<span class="kc-dim">${esc(t("hệ thống"))}</span>` : `<button type="button" class="btn ghost kc-sm kc-del${armed === n ? " armed" : ""}" data-del="${esc(n)}">${armed === n ? esc(t("Bấm lại để xoá")) : esc(t("Xoá"))}</button>`;
         return `<tr><td><a href="#" data-filter="${esc(n)}">${esc(n)}</a></td><td>${esc(ph)}</td><td>${cnt(pods, n)}</td><td>${cnt(svc, n)}</td><td>${del}</td></tr>`;
       });
-      const opts = `<option value="">${esc(t("Tất cả namespace"))}</option>` + ns.map(([n]) => `<option value="${esc(n)}"${filter === n ? " selected" : ""}>${esc(n)}</option>`).join("");
+      nsList = ns.map((r) => r[0]);
       const f = (r) => !filter || r[0] === filter;
       const svcRows = svc.filter(f).map(([n, s, ty, ip, ports]) => `<tr><td>${esc(n)}</td><td>${esc(s)}</td><td>${esc(ty)}</td><td>${esc(ip)}</td><td>${esc(ports)}</td></tr>`);
       const depRows = dep.filter(f).map(([n, s, rd]) => `<tr><td>${esc(n)}</td><td>${esc(s)}</td><td>${esc(rd.startsWith("/") ? "0" + rd : rd)}</td><td><button type="button" class="btn ghost kc-sm" data-rs="${esc(n)}|${esc(s)}">${esc(t("Restart"))}</button></td></tr>`);
@@ -62,7 +88,7 @@
         `<form class="kc-new"><input id="kcName" placeholder="${esc(t("tên-namespace"))}" autocomplete="off" spellcheck="false" /><button type="submit" class="btn dark kc-sm">${esc(t("Tạo namespace"))}</button></form>` +
         tbl(["Tên", "Trạng thái", "Pod", "Service", ""], nsRows) + `</section>` +
         (bad.length ? `<section class="di-sec"><h4>${esc(t("Pod chưa ở trạng thái Running"))}</h4><pre class="di-pre">${esc(bad.slice(0, 20).map((r) => r[0] + "/" + r[1] + "  " + r[2]).join("\n"))}</pre></section>` : "") +
-        `<section class="di-sec"><h4>${esc(t("Lọc theo namespace"))} <select id="kcFilter">${opts}</select></h4></section>` +
+        `<section class="di-sec"><h4>${esc(t("Lọc theo namespace"))}</h4><button type="button" class="sel kc-sel" id="kcFilterBtn" aria-haspopup="listbox"><span class="sel-v">${esc(filter || t("Tất cả namespace"))}</span>${CH}</button></section>` +
         `<section class="di-sec"><h4>Service</h4>${tbl(["Namespace", "Tên", "Loại", "Cluster IP", "Cổng"], svcRows)}</section>` +
         `<section class="di-sec"><h4>Deployment</h4>${tbl(["Namespace", "Tên", "Sẵn sàng", ""], depRows)}</section>`;
     }
@@ -77,6 +103,8 @@
     }
     body.onclick = (ev) => {
       if (ev.target.id === "kcApply") return load();
+      const fb = ev.target.closest("#kcFilterBtn");
+      if (fb) return openMenu(fb, [{ v: "", label: t("Tất cả namespace") }].concat(nsList.map((n) => ({ v: n, label: n }))), filter, (v) => { filter = v; load(); });
       const a = ev.target.closest("[data-filter],[data-del],[data-rs]");
       if (!a) return;
       ev.preventDefault();
@@ -87,7 +115,6 @@
       run("ns_delete", [n], t("Đã yêu cầu xoá namespace") + " " + n);
     };
     body.onchange = (ev) => {
-      if (ev.target.id === "kcFilter") { filter = ev.target.value; load(); }
       if (ev.target.id === "kcRoot") { useRoot = ev.target.checked; if (!useRoot) pw = ""; load(); }
       if (ev.target.id === "kcRem") { remember = ev.target.checked; if (!remember) persist(); }
     };
