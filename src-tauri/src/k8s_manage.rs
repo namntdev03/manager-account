@@ -26,7 +26,20 @@ fn dns(s: Option<&String>) -> Result<String, String> {
     if ok { Ok(s.clone()) } else { Err(format!("Tên không hợp lệ: {} (chỉ a-z, 0-9, dấu gạch ngang, tối đa 63 ký tự)", s)) }
 }
 
-fn build(action: &str, args: &[String]) -> Result<String, String> {
+// Chế độ root: mật khẩu sudo đọc từ DÒNG ĐẦU của stdin (không nằm trong tham số lệnh, không lưu ra đĩa).
+const ROOT_MODE: &str = r###"IFS= read -r PW
+sudo_pw() { printf '%s\n' "$PW" | sudo -S -p '' "$@"; }
+kpick() {
+  has kubectl || { echo "(máy này chưa có lệnh kubectl)"; return 1; }
+  if [ "$(id -u)" -eq 0 ]; then P=""; else P=sudo_pw; fi
+  C="$P kubectl --request-timeout=8s --kubeconfig /etc/kubernetes/admin.conf"
+  KE="$($C get ns 2>&1 >/dev/null | head -n 2)"
+  if [ -z "$KE" ]; then KC="$C"; return 0; fi
+  echo "(quyền root: $KE)"; return 1
+}
+"###;
+
+fn build(action: &str, args: &[String], root: bool) -> Result<String, String> {
     let q = |s: &str| crate::sh_quote(s);
     let tail = match action {
         "list" => LIST.to_string(),
@@ -50,7 +63,29 @@ fn build(action: &str, args: &[String]) -> Result<String, String> {
     };
     let helper = "mut() { if O=$($KC \"$@\" 2>&1); then echo \"OK $O\"; else echo \"ERR $O\"; fi; }\n";
     let guard = "kpick || { echo \"ERR Không kết nối được cluster (kiểm tra kubectl/quyền)\"; exit 0; }\n";
-    Ok(format!("{}{}{}{}", PRELUDE, helper, guard, tail))
+    let mode = if root { ROOT_MODE } else { "" };
+    Ok(format!("{}{}{}{}{}", PRELUDE, mode, helper, guard, tail))
+}
+
+fn ssh_with_input(app: &tauri::AppHandle, hid: &str, account: &str, cmd: &str, input: &str) -> Result<String, String> {
+    let hosts = crate::load_hosts(app)?;
+    let h = hosts.iter().find(|x| x.id == hid).ok_or("Không tìm thấy SSH host này")?;
+    let acct = if account.is_empty() { None } else { Some(crate::find_profile(app, account)?) };
+    let (mut args, envs) = crate::ssh_args(h, acct.as_ref())?;
+    if !acct.as_ref().map(|p| p.has_token || p.has_passphrase).unwrap_or(false) {
+        args.splice(0..0, ["-o".to_string(), "BatchMode=yes".to_string()]);
+    }
+    args.push(cmd.to_string());
+    let mut c = crate::new_cmd("ssh");
+    c.args(&args);
+    for (k, v) in &envs {
+        c.env(k, v);
+    }
+    let o = crate::run_cmd(c, Some(input))?;
+    if !o.ok {
+        return Err(if o.stderr.is_empty() { "Lệnh trên server thất bại".to_string() } else { o.stderr });
+    }
+    Ok(o.stdout)
 }
 
 #[tauri::command]
@@ -60,25 +95,38 @@ pub async fn deploy_k8s(
     account_id: Option<String>,
     action: String,
     args: Vec<String>,
+    sudo_password: Option<String>,
 ) -> Result<String, String> {
-    let script = build(&action, &args)?;
+    let pw = sudo_password.filter(|p| !p.is_empty());
+    if let Some(p) = &pw {
+        if p.contains('\n') || p.contains('\r') {
+            return Err("Mật khẩu không hợp lệ".to_string());
+        }
+    }
+    let script = build(&action, &args, pw.is_some())?;
+    let input = pw.map(|p| format!("{}\n", p));
     tauri::async_runtime::spawn_blocking(move || match host_id.filter(|s| !s.is_empty()) {
         Some(hid) => {
             let cmd = format!("sh -c {}", crate::sh_quote(&script));
-            let out = crate::remote_run(&app, &hid, account_id.as_deref().unwrap_or(""), &cmd, None, None)?;
-            Ok(String::from_utf8_lossy(&out).to_string())
+            match &input {
+                Some(i) => ssh_with_input(&app, &hid, account_id.as_deref().unwrap_or(""), &cmd, i),
+                None => {
+                    let out = crate::remote_run(&app, &hid, account_id.as_deref().unwrap_or(""), &cmd, None, None)?;
+                    Ok(String::from_utf8_lossy(&out).to_string())
+                }
+            }
         }
         None => {
             #[cfg(windows)]
             {
-                let _ = (&app, &script);
+                let _ = (&app, &script, &input);
                 return Err("Chưa hỗ trợ trên Windows".to_string());
             }
             #[cfg(not(windows))]
             {
                 let mut c = crate::new_cmd("sh");
                 c.args(["-c", script.as_str()]);
-                let o = crate::run_cmd(c, None)?;
+                let o = crate::run_cmd(c, input.as_deref())?;
                 return Ok(o.stdout);
             }
         }

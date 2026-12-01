@@ -18,15 +18,18 @@
 
   window.DEPLOY_CFG = window.DEPLOY_CFG || {};
   window.DEPLOY_CFG.k8s = async function (body, act) {
-    let filter = "", note = "", armed = "";
+    let filter = "", note = "", armed = "", useRoot = false, pw = "";
+    const call = (a, args) => act(a, args, useRoot ? pw : "");
+    const bar = () => `<div class="kc-root"><label><input type="checkbox" id="kcRoot"${useRoot ? " checked" : ""} /> ${esc(t("Dùng quyền root (sudo)"))}</label>` +
+      (useRoot ? `<input type="password" id="kcPw" value="${esc(pw)}" placeholder="${esc(t("Mật khẩu sudo (không được lưu)"))}" autocomplete="off" /><button type="button" class="btn dark kc-sm" id="kcApply">${esc(t("Áp dụng"))}</button>` : "") + `</div>`;
     async function load() {
       body.innerHTML = `<p class="di-sum">${esc(t("Đang đọc cấu hình từ máy đích…"))}</p>`;
       let out;
-      try { out = await act("list", []); } catch (e) { body.innerHTML = `<p class="di-err">${esc(String(e && e.message ? e.message : e))}</p>`; return; }
+      try { out = await call("list", []); } catch (e) { body.innerHTML = bar() + `<p class="di-err">${esc(String(e && e.message ? e.message : e))}</p>`; return; }
       if (/^ERR /m.test(out)) {
         const fix = /không đọc được/.test(out) || /connection refused/.test(out) && /admin\.conf/.test(out);
         const cmd = "mkdir -p ~/.kube && sudo cp /etc/kubernetes/admin.conf ~/.kube/config && sudo chown $(id -u):$(id -g) ~/.kube/config";
-        body.innerHTML = `<p class="di-err">${esc(out.replace(/^ERR /gm, "").trim())}</p>` + (fix ? `<section class="di-sec"><h4>${esc(t("Cách khắc phục (làm một lần)"))}</h4><p class="di-sum">${esc(t("User này chưa có kubeconfig. Chạy lệnh sau trong Terminal của server (cần nhập mật khẩu sudo), rồi bấm Làm mới:"))}</p><pre class="di-pre">${esc(cmd)}</pre></section>` : "");
+        body.innerHTML = bar() + `<p class="di-err">${esc(out.replace(/^ERR /gm, "").trim())}</p>` + (fix ? `<section class="di-sec"><h4>${esc(t("Cách khắc phục (làm một lần)"))}</h4><p class="di-sum">${esc(t("User này chưa có kubeconfig. Chạy lệnh sau trong Terminal của server (cần nhập mật khẩu sudo), rồi bấm Làm mới:"))}</p><pre class="di-pre">${esc(cmd)}</pre></section>` : "");
         return;
       }
       draw(parse(out));
@@ -44,7 +47,7 @@
       const f = (r) => !filter || r[0] === filter;
       const svcRows = svc.filter(f).map(([n, s, ty, ip, ports]) => `<tr><td>${esc(n)}</td><td>${esc(s)}</td><td>${esc(ty)}</td><td>${esc(ip)}</td><td>${esc(ports)}</td></tr>`);
       const depRows = dep.filter(f).map(([n, s, rd]) => `<tr><td>${esc(n)}</td><td>${esc(s)}</td><td>${esc(rd.startsWith("/") ? "0" + rd : rd)}</td><td><button type="button" class="btn ghost kc-sm" data-rs="${esc(n)}|${esc(s)}">${esc(t("Restart"))}</button></td></tr>`);
-      body.innerHTML =
+      body.innerHTML = bar() +
         (note ? `<p class="kc-note">${esc(note)}</p>` : "") +
         `<section class="di-sec"><h4>${esc(t("Node"))}</h4><pre class="di-pre">${esc((d.nodes || []).join("\n") || t("(trống)"))}</pre></section>` +
         `<section class="di-sec"><h4>${esc(t("Namespace"))}</h4>` +
@@ -58,13 +61,14 @@
     async function run(action, args, okMsg) {
       note = t("Đang thực hiện…"); armed = "";
       try {
-        const out = await act(action, args);
+        const out = await call(action, args);
         const e = /^ERR (.*)$/m.exec(out);
         note = e ? t("Lỗi") + ": " + e[1] : okMsg;
       } catch (e) { note = t("Lỗi") + ": " + String(e && e.message ? e.message : e); }
       await load();
     }
     body.onclick = (ev) => {
+      if (ev.target.id === "kcApply") return load();
       const a = ev.target.closest("[data-filter],[data-del],[data-rs]");
       if (!a) return;
       ev.preventDefault();
@@ -74,7 +78,12 @@
       if (armed !== n) { armed = n; a.textContent = t("Bấm lại để xoá"); return; }
       run("ns_delete", [n], t("Đã yêu cầu xoá namespace") + " " + n);
     };
-    body.onchange = (ev) => { if (ev.target.id === "kcFilter") { filter = ev.target.value; load(); } };
+    body.onchange = (ev) => {
+      if (ev.target.id === "kcFilter") { filter = ev.target.value; load(); }
+      if (ev.target.id === "kcRoot") { useRoot = ev.target.checked; if (!useRoot) pw = ""; load(); }
+    };
+    body.oninput = (ev) => { if (ev.target.id === "kcPw") pw = ev.target.value; };
+    body.onkeydown = (ev) => { if (ev.target.id === "kcPw" && ev.key === "Enter") { ev.preventDefault(); load(); } };
     body.onsubmit = (ev) => {
       ev.preventDefault();
       const n = body.querySelector("#kcName").value.trim();

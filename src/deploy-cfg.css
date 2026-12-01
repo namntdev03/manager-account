@@ -5,3 +5,6 @@
 #depInfoDlg .kc-sm { padding: 4px 10px; font-size: 12px; }
 #depInfoDlg .kc-dim { opacity: .55; font-size: 12px; }
 #depInfoDlg .kc-note { padding: 8px 10px; border-radius: 8px; background: rgba(127,127,127,.15); font-size: 13px; }
+#depInfoDlg .kc-root { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+#depInfoDlg .kc-root label { display: flex; gap: 6px; align-items: center; }
+#depInfoDlg .kc-root input[type=password] { flex: 1; min-width: 160px; }
