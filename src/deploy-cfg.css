@@ -33,3 +33,14 @@
 #depInfoDlg .kc-sec td:nth-child(3) { color: var(--ink-3, #6b7280); font-size: 12.5px; }
 #depInfoDlg .kc-chip { display: inline-block; margin: 2px 6px 2px 0; padding: 3px 9px; border-radius: 999px; background: #f3f4f6; border: 1px solid #e5e7eb; font: 11.5px/1.4 ui-monospace, Menlo, Consolas, monospace; color: #374151; word-break: normal; overflow-wrap: normal; }
 #depInfoDlg { width: min(1040px, 94vw); }
+#depInfoDlg .kc-edit { border: 1px solid #e5e7eb; background: #fafafa; border-radius: 12px; padding: 14px 16px; margin: 8px 0 16px; }
+#depInfoDlg .kc-edit-h { margin-bottom: 12px; font-size: 14px; }
+#depInfoDlg .kc-edit-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 12px; }
+#depInfoDlg .kc-lbl { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 600; color: #374151; }
+#depInfoDlg .kc-fixed { padding: 10px 14px; border-radius: 12px; background: #f3f4f6; font-size: 13px; }
+#depInfoDlg .kc-edit-kv { display: grid; grid-template-columns: minmax(140px, 1fr) 2fr auto; gap: 10px; align-items: start; margin-bottom: 10px; }
+#depInfoDlg .kc-edit-kv input, #depInfoDlg .kc-edit-kv textarea { padding: 9px 12px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
+#depInfoDlg .kc-edit-act { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+#depInfoDlg .kc-grow { flex: 1; }
+#depInfoDlg .di-sec h4 .btn { margin-left: auto; }
+@media (max-width: 720px) { #depInfoDlg .kc-edit-kv, #depInfoDlg .kc-edit-meta { grid-template-columns: 1fr; } }

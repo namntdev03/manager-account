@@ -100,6 +100,11 @@ fn build(action: &str, args: &[String], root: bool) -> Result<String, String> {
                 q(&n)
             )
         }
+        "secret_set" => {
+            let ns = dns(args.get(0))?;
+            let n = dns_sub(args.get(1))?;
+            crate::k8s_secret::tail(&ns, &n)
+        }
         _ => return Err("Thao tác không được hỗ trợ".to_string()),
     };
     let helper = "mut() { if O=$($KC \"$@\" 2>&1); then echo \"OK $O\"; else echo \"ERR $O\"; fi; }\n";
@@ -149,7 +154,16 @@ pub async fn deploy_k8s(
         }
     }
     let script = build(&action, &args, pw.is_some())?;
-    let input = pw.map(|p| format!("{}\n", p));
+    // stdin: dòng đầu là mật khẩu sudo (nếu có), sau đó là dữ liệu secret (nếu có)
+    let mut inp = String::new();
+    if let Some(p) = &pw {
+        inp.push_str(p);
+        inp.push('\n');
+    }
+    if action == "secret_set" {
+        inp.push_str(&crate::k8s_secret::payload(&args)?);
+    }
+    let input = if inp.is_empty() { None } else { Some(inp) };
     tauri::async_runtime::spawn_blocking(move || match host_id.filter(|s| !s.is_empty()) {
         Some(hid) => {
             let cmd = format!("sh -c {}", crate::sh_quote(&script));

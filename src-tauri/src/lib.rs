@@ -1,6 +1,7 @@
 mod inspect;
 mod inspect_setup;
 mod k8s_manage;
+mod k8s_secret;
 use serde::{Deserialize, Serialize};
 use portable_pty::{native_pty_system, Child, CommandBuilder, MasterPty, PtySize};
 use base64::Engine as _;
