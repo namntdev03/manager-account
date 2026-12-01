@@ -44,7 +44,7 @@
 
   window.DEPLOY_CFG = window.DEPLOY_CFG || {};
   window.DEPLOY_CFG.k8s = async function (body, act, store) {
-    let nsList = [], reveal = null, filter = "", note = "", armed = "", useRoot = false, pw = "", remember = false, saved = "";
+    let data = null, nsList = [], reveal = null, filter = "", note = "", armed = "", useRoot = false, pw = "", remember = false, saved = "";
     const call = (a, args) => act(a, args, useRoot ? pw : "");
     const bar = () => `<div class="kc-root"><label><input type="checkbox" id="kcRoot"${useRoot ? " checked" : ""} /> ${esc(t("Dùng quyền root (sudo)"))}</label>` +
       (useRoot ? `<label class="kc-remember"><input type="checkbox" id="kcRem"${remember ? " checked" : ""} /> ${esc(t("Nhớ mật khẩu (lưu trong Keychain)"))}</label><input type="password" id="kcPw" value="${esc(pw)}" placeholder="${esc(t("Mật khẩu sudo (không được lưu)"))}" autocomplete="off" /><button type="button" class="btn dark kc-sm" id="kcApply">${esc(t("Áp dụng"))}</button>` : "") + `</div>`;
@@ -55,8 +55,9 @@
         else if (!remember && saved) { await store.clear(); saved = ""; }
       } catch (_) {}
     }
-    async function load() {
-      body.innerHTML = `<p class="di-sum">${esc(t("Đang đọc cấu hình từ máy đích…"))}</p>`;
+    // silent=true: tải lại dữ liệu mà không xoá màn hình (giữ vị trí cuộn)
+    async function load(silent) {
+      if (!silent || !data) body.innerHTML = `<p class="di-sum">${esc(t("Đang đọc cấu hình từ máy đích…"))}</p>`;
       let out;
       try { out = await call("list", []); } catch (e) { body.innerHTML = bar() + `<p class="di-err">${esc(String(e && e.message ? e.message : e))}</p>`; return; }
       if (/^ERR /m.test(out)) {
@@ -65,10 +66,18 @@
         body.innerHTML = bar() + `<p class="di-err">${esc(out.replace(/^ERR /gm, "").trim())}</p>` + (fix ? `<section class="di-sec"><h4>${esc(t("Cách khắc phục (làm một lần)"))}</h4><p class="di-sum">${esc(t("User này chưa có kubeconfig. Chạy lệnh sau trong Terminal của server (cần nhập mật khẩu sudo), rồi bấm Làm mới:"))}</p><pre class="di-pre">${esc(cmd)}</pre></section>` : "");
         return;
       }
-      draw(parse(out));
+      data = parse(out);
+      draw(data);
       persist();
     }
+    // vẽ lại từ dữ liệu đã có, không gọi lại server
+    const redraw = () => (data ? draw(data) : load());
     function draw(d) {
+      const top = body.scrollTop;
+      render(d);
+      body.scrollTop = top;
+    }
+    function render(d) {
       const sec = tsv(d.secret), ns = tsv(d.ns), svc = tsv(d.svc), dep = tsv(d.deploy), pods = tsv(d.pods);
       const cnt = (rows, n) => rows.filter((r) => r[0] === n).length;
       const bad = pods.filter((r) => r[2] !== "Running" && r[2] !== "Succeeded");
@@ -96,36 +105,36 @@
         `<section class="di-sec"><h4>Secret</h4>${revealHtml}${tbl(["Namespace", "Tên", "Loại", "Khoá", ""], secRows).replace("kc-tbl", "kc-tbl kc-sec")}</section>`;
     }
     async function run(action, args, okMsg) {
-      note = t("Đang thực hiện…"); armed = "";
+      note = t("Đang thực hiện…"); armed = ""; redraw();
       try {
         const out = await call(action, args);
         const e = /^ERR (.*)$/m.exec(out);
         note = e ? t("Lỗi") + ": " + e[1] : okMsg;
       } catch (e) { note = t("Lỗi") + ": " + String(e && e.message ? e.message : e); }
-      await load();
+      await load(true);
     }
     body.onclick = (ev) => {
       if (ev.target.id === "kcApply") return load();
       const fb = ev.target.closest("#kcFilterBtn");
-      if (fb) return openMenu(fb, [{ v: "", label: t("Tất cả namespace") }].concat(nsList.map((n) => ({ v: n, label: n }))), filter, (v) => { filter = v; load(); });
+      if (fb) return openMenu(fb, [{ v: "", label: t("Tất cả namespace") }].concat(nsList.map((n) => ({ v: n, label: n }))), filter, (v) => { filter = v; redraw(); });
       const a = ev.target.closest("[data-filter],[data-del],[data-rs],[data-sec],[data-hide],[data-copy]");
       if (!a) return;
       ev.preventDefault();
-      if (a.dataset.hide) { reveal = null; return load(); }
+      if (a.dataset.hide) { reveal = null; return redraw(); }
       if (a.dataset.copy) { const it = reveal && reveal.items[+a.dataset.copy]; if (it) { try { navigator.clipboard.writeText(it.v); a.textContent = t("Đã chép"); } catch (_) {} } return; }
       if (a.dataset.sec) {
         const [n, s] = a.dataset.sec.split("|");
         a.disabled = true;
         return call("secret_get", [n, s]).then((out) => {
           const e = /^ERR (.*)$/m.exec(out);
-          if (e) { note = t("Lỗi") + ": " + e[1]; reveal = null; return load(); }
+          if (e) { note = t("Lỗi") + ": " + e[1]; reveal = null; return redraw(); }
           const items = []; let cur = null;
           out.replace(/^OK\n?/, "").split("\n").forEach((l) => { if (l.startsWith("@@KEY ")) { cur = { k: l.slice(6), v: "" }; items.push(cur); } else if (cur) cur.v += (cur.v ? "\n" : "") + l; });
           items.forEach((it) => { it.v = it.v.replace(/\n+$/, ""); });
-          reveal = { ns: n, name: s, items }; note = ""; return load();
-        }).catch((e) => { note = t("Lỗi") + ": " + String(e && e.message ? e.message : e); return load(); });
+          reveal = { ns: n, name: s, items }; note = ""; return redraw();
+        }).catch((e) => { note = t("Lỗi") + ": " + String(e && e.message ? e.message : e); return redraw(); });
       }
-      if (a.dataset.filter) { filter = a.dataset.filter; return load(); }
+      if (a.dataset.filter) { filter = a.dataset.filter; return redraw(); }
       if (a.dataset.rs) { const [n, s] = a.dataset.rs.split("|"); return run("deploy_restart", [n, s], t("Đã restart") + " " + s); }
       const n = a.dataset.del;
       if (armed !== n) { armed = n; a.textContent = t("Bấm lại để xoá"); return; }
@@ -140,7 +149,7 @@
     body.onsubmit = (ev) => {
       ev.preventDefault();
       const n = body.querySelector("#kcName").value.trim();
-      if (!/^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$/.test(n)) { note = t("Tên không hợp lệ: chỉ a-z, 0-9, dấu gạch ngang"); return load(); }
+      if (!/^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$/.test(n)) { note = t("Tên không hợp lệ: chỉ a-z, 0-9, dấu gạch ngang"); return redraw(); }
       run("ns_create", [n], t("Đã tạo namespace") + " " + n);
     };
     if (store) {

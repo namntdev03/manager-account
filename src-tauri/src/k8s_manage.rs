@@ -2,6 +2,24 @@
 //! Tham số được kiểm tra chặt (tên DNS-1123) trước khi đưa vào script.
 use crate::inspect::PRELUDE;
 
+// Thao tác đơn lẻ: không chạy lại bước dò kết nối (danh sách đã dò rồi), chọn cấu hình theo file có sẵn.
+const FAST_KPICK: &str = r###"kpick() {
+  has kubectl || { echo "(máy này chưa có lệnh kubectl)"; return 1; }
+  if [ -n "$KUBECONFIG" ] || [ -f "$HOME/.kube/config" ]; then KC="kubectl --request-timeout=15s"; return 0; fi
+  if [ -r /etc/kubernetes/admin.conf ]; then KC="kubectl --request-timeout=15s --kubeconfig /etc/kubernetes/admin.conf"; return 0; fi
+  if [ "$S" != NOSUDO ] && [ -f /etc/kubernetes/admin.conf ]; then KC="$S kubectl --request-timeout=15s --kubeconfig /etc/kubernetes/admin.conf"; return 0; fi
+  echo "(không tìm thấy kubeconfig dùng được)"; return 1
+}
+"###;
+
+const ROOT_FAST: &str = r###"kpick() {
+  has kubectl || { echo "(máy này chưa có lệnh kubectl)"; return 1; }
+  if [ "$(id -u)" -eq 0 ]; then P=""; else P=sudo_pw; fi
+  KC="$P kubectl --request-timeout=15s --kubeconfig /etc/kubernetes/admin.conf"
+  return 0
+}
+"###;
+
 const PROTECTED: [&str; 4] = ["default", "kube-system", "kube-public", "kube-node-lease"];
 
 const LIST: &str = r###"echo "@@ nodes"
@@ -86,7 +104,11 @@ fn build(action: &str, args: &[String], root: bool) -> Result<String, String> {
     };
     let helper = "mut() { if O=$($KC \"$@\" 2>&1); then echo \"OK $O\"; else echo \"ERR $O\"; fi; }\n";
     let guard = "kpick || { echo \"ERR Không kết nối được cluster (kiểm tra kubectl/quyền)\"; exit 0; }\n";
-    let mode = if root { ROOT_MODE } else { "" };
+    let mut mode = if root { ROOT_MODE.to_string() } else { String::new() };
+    if action != "list" {
+        // sau phần dò đầy đủ, ghi đè bằng bản nhanh (không gọi kubectl thêm lần nữa)
+        mode.push_str(if root { ROOT_FAST } else { FAST_KPICK });
+    }
     Ok(format!("{}{}{}{}{}", PRELUDE, mode, helper, guard, tail))
 }
 
