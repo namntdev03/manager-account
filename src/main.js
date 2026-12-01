@@ -1123,8 +1123,9 @@
       const sp = depSupport(a);
       const installed = !!depSt.ver[a.id];
       const na = !sp.ok && !installed; // chưa cài và không hợp hệ điều hành: khoá; đã cài thì vẫn mở để gỡ
-      return `<button type="button" class="dep-app${na ? " na" : ""}" data-app="${esc(a.id)}"${na ? " disabled" : ""} title="${esc(sp.ok ? t(a.sup) : t(sp.why))}">
-        <span class="dep-ic${a.img ? " img" : ""}" style="--bc:${esc(a.color || "#111827")}">${a.img ? `<img src="${esc(a.img)}" alt="" />` : platIcon({ id: a.logo })}</span><b>${esc(a.name)}</b><span class="dep-os${sp.ok ? "" : " bad"}">${esc(sp.ok ? t(a.sup) : t(sp.why))}</span>${depBadge(a.id)}<span class="d">${esc(t(a.desc))}</span></button>`;
+      return `<div class="dep-app${na ? " na" : ""}" title="${esc(sp.ok ? t(a.sup) : t(sp.why))}">
+        <span class="dep-ic${a.img ? " img" : ""}" style="--bc:${esc(a.color || "#111827")}">${a.img ? `<img src="${esc(a.img)}" alt="" />` : platIcon({ id: a.logo })}</span><b>${esc(a.name)}</b><span class="dep-os${sp.ok ? "" : " bad"}">${esc(sp.ok ? t(a.sup) : t(sp.why))}</span>${depBadge(a.id)}<span class="d">${esc(t(a.desc))}</span>
+        <span class="dep-act"><button type="button" class="btn dark" data-act="install" data-app="${esc(a.id)}"${na ? " disabled" : ""}>${t("Cài")}</button><button type="button" class="btn ghost" data-act="info" data-app="${esc(a.id)}">${t("Chi tiết")}</button></span></div>`;
     });
     const soon = DEPLOY.SOON.map(
       (a) => `<div class="dep-app soon"><span class="dep-ic">${a.logo ? platIcon({ id: a.logo }) : icon("server")}</span><b>${esc(a.name)}</b><span class="tag-soon">${t("Sắp có")}</span></div>`
@@ -1166,8 +1167,9 @@
     const tb = e.target.closest("#depTabs button");
     if (tb) { depTab = tb.dataset.tab; try { sessionStorage.setItem("depTab", depTab); } catch { /* bỏ qua */ } return renderDepGrid(); }
     if (e.target.closest("#depRecheck")) { depLoadVersions(true); return depDetect(true); }
-    const b = e.target.closest("[data-app]");
-    if (b) openDepDlg(b.dataset.app);
+    const b = e.target.closest("[data-act]");
+    if (b && b.dataset.act === "info") { const ap = DEPLOY.APPS.find((x) => x.id === b.dataset.app); $("#diInstall").disabled = !!ap && !depSupport(ap).ok && !depSt.ver[ap.id]; return window.depInfoOpen(b.dataset.app); }
+    if (b && b.dataset.act === "install") openDepDlg(b.dataset.app);
   });
   function depRenderVersions(keep) {
     const list = depVersionsOf(dep.app);
@@ -1363,6 +1365,7 @@
   });
   $("#depConfirm").addEventListener("input", depCheckConfirm);
   $("#depCancel").addEventListener("click", () => $("#depDlg").close());
+  $("#diInstall").addEventListener("click", () => { const id = window.depInfoCurrent(); $("#depInfoDlg").close(); if (id) openDepDlg(id); });
   $("#depGo").addEventListener("click", async () => {
     const h = depHost();
     const name = dep.app.name;

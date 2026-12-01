@@ -478,6 +478,19 @@
     </div>
   </dialog>
 
+  <!-- DEPLOYMENT: CHI TIẾT MỘT THẺ (gồm những gì, thay đổi gì) -->
+  <dialog id="depInfoDlg">
+    <div class="dlg-head">
+      <h3 id="diTitle"></h3>
+      <p id="diSub"></p>
+    </div>
+    <div class="dlg-body" id="diBody"></div>
+    <div class="actions">
+      <button type="button" id="diClose" class="btn ghost">Đóng</button>
+      <button type="button" id="diInstall" class="btn dark">Cài</button>
+    </div>
+  </dialog>
+
   <dialog id="depRun">
     <div class="dlg-head">
       <h3 id="depRunTitle">Đang cài đặt</h3>
@@ -615,6 +628,9 @@
   <script src="deploy-monitor.js"></script>
   <script src="deploy-backup.js"></script>
   <script src="deploy-pipeline.js"></script>
+  <script src="deploy-detail.js"></script>
+  <script src="deploy-detail-setup.js"></script>
+  <script src="deploy-info.js"></script>
   <script src="notify.js"></script>
   <script src="main.js"></script>
   <script src="shortcuts.js"></script>
