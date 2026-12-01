@@ -74,7 +74,7 @@ jobs:
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
       - run: pnpm audit --prod --audit-level high
       - name: cargo audit
         run: |
