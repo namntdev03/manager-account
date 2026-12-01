@@ -23,8 +23,7 @@
       body.innerHTML = `<p class="di-sum">${esc(t("Đang đọc cấu hình từ máy đích…"))}</p>`;
       let out;
       try { out = await act("list", []); } catch (e) { body.innerHTML = `<p class="di-err">${esc(String(e && e.message ? e.message : e))}</p>`; return; }
-      const err = /^ERR (.*)$/m.exec(out);
-      if (err) { body.innerHTML = `<p class="di-err">${esc(err[1])}</p>`; return; }
+      if (/^ERR /m.test(out)) { body.innerHTML = `<p class="di-err">${esc(out.replace(/^ERR /gm, "").trim())}</p>`; return; }
       draw(parse(out));
     }
     function draw(d) {

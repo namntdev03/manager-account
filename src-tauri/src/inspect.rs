@@ -13,12 +13,19 @@ act() { if has systemctl; then systemctl is-active "$1" 2>/dev/null || true; els
 dk() { if docker info >/dev/null 2>&1; then docker "$@" 2>&1 | head -n 40; elif [ "$S" != NOSUDO ]; then $S docker "$@" 2>&1 | head -n 40; else echo "(user này chưa có quyền dùng docker)"; fi; }
 KC=""
 kpick() {
-  has kubectl || { echo "(chưa có kubectl)"; return 1; }
-  if kubectl --request-timeout=6s get ns >/dev/null 2>&1; then KC="kubectl --request-timeout=8s"
-  elif [ -r /etc/kubernetes/admin.conf ]; then KC="kubectl --request-timeout=8s --kubeconfig /etc/kubernetes/admin.conf"
-  elif [ "$S" != NOSUDO ] && [ -f /etc/kubernetes/admin.conf ]; then KC="$S kubectl --request-timeout=8s --kubeconfig /etc/kubernetes/admin.conf"
-  else echo "(không kết nối được cluster Kubernetes nào)"; return 1; fi
-  return 0
+  has kubectl || { echo "(máy này chưa có lệnh kubectl)"; return 1; }
+  KE="$(kubectl --request-timeout=6s get ns 2>&1 >/dev/null | head -n 2)"
+  if [ -z "$KE" ]; then KC="kubectl --request-timeout=8s"; return 0; fi
+  echo "(kubectl mặc định: $KE)"
+  if [ -f /etc/kubernetes/admin.conf ]; then
+    if [ -r /etc/kubernetes/admin.conf ]; then C="kubectl --request-timeout=8s --kubeconfig /etc/kubernetes/admin.conf"
+    elif [ "$S" != NOSUDO ]; then C="$S kubectl --request-timeout=8s --kubeconfig /etc/kubernetes/admin.conf"
+    else echo "(có /etc/kubernetes/admin.conf nhưng user $(id -un) không đọc được và không có sudo không mật khẩu)"; return 1; fi
+    KE="$($C get ns 2>&1 >/dev/null | head -n 2)"
+    if [ -z "$KE" ]; then KC="$C"; return 0; fi
+    echo "(admin.conf: $KE)"; return 1
+  fi
+  echo "(không có /etc/kubernetes/admin.conf: máy này có thể không phải control-plane)"; return 1
 }
 "###;
 
