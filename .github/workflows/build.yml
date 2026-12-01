@@ -5,8 +5,21 @@ on:
   push:
     tags: ["v*"]
 
+permissions:
+  contents: read
+
+# push tag thì không huỷ nửa chừng; còn lại huỷ lần chạy cũ khi có lần mới
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
 jobs:
+  # biên dịch thử + kiểm tra cú pháp trước khi tốn thời gian build 4 nền tảng
+  check:
+    uses: ./.github/workflows/check.yml
+
   build:
+    needs: check
     strategy:
       fail-fast: false
       matrix:
@@ -24,8 +37,13 @@ jobs:
             args: ""
             rust_targets: ""
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     permissions:
-      contents: write
+      # chỉ cần quyền ghi khi đăng lên Releases (push tag)
+      contents: ${{ startsWith(github.ref, 'refs/tags/') && 'write' || 'read' }}
+    env:
+      # secrets không đọc trực tiếp trong `if` được nên chuyển thành cờ
+      HAS_APPLE: ${{ secrets.APPLE_CERTIFICATE != '' && secrets.APPLE_SIGNING_IDENTITY != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -41,6 +59,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+          cache: pnpm
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -49,10 +68,28 @@ jobs:
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+          key: ${{ matrix.args }}
 
-      - run: pnpm install --no-frozen-lockfile
+      # --frozen-lockfile: build đúng phiên bản thư viện đã được thử (cần commit pnpm-lock.yaml trước)
+      - run: pnpm install --frozen-lockfile
 
       - run: node scripts/sync-license.mjs
+
+      # Chỉ bật ký + notarize khi đã thêm đủ secrets Apple; chưa có thì build ký ad-hoc như cũ
+      - name: Nạp thông tin ký macOS
+        if: runner.os == 'macOS' && env.HAS_APPLE == 'true'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          for v in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+            val="${!v}"
+            if [ -n "$val" ]; then echo "$v=$val" >> "$GITHUB_ENV"; fi
+          done
 
       - name: Build (chạy thủ công - chỉ build)
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
