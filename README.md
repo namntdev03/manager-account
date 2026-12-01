@@ -106,7 +106,7 @@ pnpm set:pubkey
 
 ## Yêu cầu để chạy / build
 
-Cần cài: **Node.js 18+**, **pnpm** (`npm i -g pnpm` hoặc `brew install pnpm`), **Rust (rustup)**, **git**.
+Cần cài: **Node.js 26+**, **pnpm** (`npm i -g pnpm` hoặc `brew install pnpm`), **Rust (rustup)**, **git**.
 
 - **macOS**: `xcode-select --install`
 - **Windows**: Microsoft C++ Build Tools + WebView2 (Windows 10/11 thường có sẵn)
