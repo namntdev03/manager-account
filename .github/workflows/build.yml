@@ -110,7 +110,7 @@ jobs:
           prerelease: false
           args: ${{ matrix.args }} --config src-tauri/tauri.updater.conf.json
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: manager-account-${{ matrix.os }}-${{ strategy.job-index }}
           path: |
