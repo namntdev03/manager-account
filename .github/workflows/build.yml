@@ -39,8 +39,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     permissions:
-      # chỉ cần quyền ghi khi đăng lên Releases (push tag)
-      contents: ${{ startsWith(github.ref, 'refs/tags/') && 'write' || 'read' }}
+      # cần quyền ghi để tauri-action tạo Release (permissions không cho dùng biểu thức)
+      contents: write
     env:
       # secrets không đọc trực tiếp trong `if` được nên chuyển thành cờ
       HAS_APPLE: ${{ secrets.APPLE_CERTIFICATE != '' && secrets.APPLE_SIGNING_IDENTITY != '' }}
