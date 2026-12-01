@@ -23,7 +23,12 @@
       body.innerHTML = `<p class="di-sum">${esc(t("Đang đọc cấu hình từ máy đích…"))}</p>`;
       let out;
       try { out = await act("list", []); } catch (e) { body.innerHTML = `<p class="di-err">${esc(String(e && e.message ? e.message : e))}</p>`; return; }
-      if (/^ERR /m.test(out)) { body.innerHTML = `<p class="di-err">${esc(out.replace(/^ERR /gm, "").trim())}</p>`; return; }
+      if (/^ERR /m.test(out)) {
+        const fix = /không đọc được/.test(out) || /connection refused/.test(out) && /admin\.conf/.test(out);
+        const cmd = "mkdir -p ~/.kube && sudo cp /etc/kubernetes/admin.conf ~/.kube/config && sudo chown $(id -u):$(id -g) ~/.kube/config";
+        body.innerHTML = `<p class="di-err">${esc(out.replace(/^ERR /gm, "").trim())}</p>` + (fix ? `<section class="di-sec"><h4>${esc(t("Cách khắc phục (làm một lần)"))}</h4><p class="di-sum">${esc(t("User này chưa có kubeconfig. Chạy lệnh sau trong Terminal của server (cần nhập mật khẩu sudo), rồi bấm Làm mới:"))}</p><pre class="di-pre">${esc(cmd)}</pre></section>` : "");
+        return;
+      }
       draw(parse(out));
     }
     function draw(d) {

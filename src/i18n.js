@@ -470,6 +470,8 @@
     "Gỡ distro WSL của Docker": "Removing Docker's WSL distros",
     "Dừng dịch vụ PostgreSQL": "Stopping the PostgreSQL service", "Gỡ PostgreSQL": "Removing PostgreSQL", "Xoá dữ liệu còn sót": "Deleting leftover data", "Xoá thư mục nginx": "Deleting the nginx folder",
     "Cách cài": "Install method",
+    "Cách khắc phục (làm một lần)": "How to fix (one time)",
+    "User này chưa có kubeconfig. Chạy lệnh sau trong Terminal của server (cần nhập mật khẩu sudo), rồi bấm Làm mới:": "This user has no kubeconfig. Run this in the server's terminal (sudo password needed), then press Refresh:",
     "Tạo namespace": "Create namespace",
     "tên-namespace": "namespace-name",
     "Bấm lại để xoá": "Click again to delete",
