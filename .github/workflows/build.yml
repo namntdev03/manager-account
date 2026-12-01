@@ -45,7 +45,7 @@ jobs:
       # secrets không đọc trực tiếp trong `if` được nên chuyển thành cờ
       HAS_APPLE: ${{ secrets.APPLE_CERTIFICATE != '' && secrets.APPLE_SIGNING_IDENTITY != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Cài thư viện hệ thống (Linux)
         if: matrix.os == 'ubuntu-22.04'
