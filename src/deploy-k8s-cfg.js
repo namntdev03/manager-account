@@ -80,7 +80,7 @@
       nsList = ns.map((r) => r[0]);
       const f = (r) => !filter || r[0] === filter;
       const svcRows = svc.filter(f).map(([n, s, ty, ip, ports]) => `<tr><td>${esc(n)}</td><td>${esc(s)}</td><td>${esc(ty)}</td><td>${esc(ip)}</td><td>${esc(ports)}</td></tr>`);
-      const secRows = sec.filter(f).map(([n, s, ty, keys]) => `<tr><td>${esc(n)}</td><td>${esc(s)}</td><td>${esc(ty)}</td><td>${esc((keys || "").trim().split(" ").join(", "))}</td><td><button type="button" class="btn ghost kc-sm" data-sec="${esc(n)}|${esc(s)}">${esc(t("Xem"))}</button></td></tr>`);
+      const secRows = sec.filter(f).map(([n, s, ty, keys]) => `<tr><td>${esc(n)}</td><td>${esc(s)}</td><td>${esc(ty)}</td><td class="kc-keys">${(keys || "").trim().split(" ").filter(Boolean).map((k) => `<span class="kc-chip">${esc(k)}</span>`).join("")}</td><td><button type="button" class="btn ghost kc-sm" data-sec="${esc(n)}|${esc(s)}">${esc(t("Xem"))}</button></td></tr>`);
       const revealHtml = reveal ? `<div class="kc-reveal"><div class="kc-reveal-h"><b>${esc(reveal.ns)}/${esc(reveal.name)}</b><button type="button" class="btn ghost kc-sm" data-hide="1">${esc(t("Ẩn"))}</button></div><p class="kc-warn">${esc(t("Giá trị nhạy cảm: không được lưu, chỉ hiện trong cửa sổ này."))}</p>` + (reveal.items.length ? reveal.items.map((it, i) => `<div class="kc-kv"><span>${esc(it.k)}</span><pre class="di-pre">${esc(it.v)}</pre><button type="button" class="btn ghost kc-sm" data-copy="${i}">${esc(t("Sao chép"))}</button></div>`).join("") : `<p class="di-sum">${esc(t("(trống)"))}</p>`) + `</div>` : "";
       const depRows = dep.filter(f).map(([n, s, rd]) => `<tr><td>${esc(n)}</td><td>${esc(s)}</td><td>${esc(rd.startsWith("/") ? "0" + rd : rd)}</td><td><button type="button" class="btn ghost kc-sm" data-rs="${esc(n)}|${esc(s)}">${esc(t("Restart"))}</button></td></tr>`);
       body.innerHTML = bar() +
@@ -93,7 +93,7 @@
         `<section class="di-sec"><h4>${esc(t("Lọc theo namespace"))}</h4><button type="button" class="sel kc-sel" id="kcFilterBtn" aria-haspopup="listbox"><span class="sel-v">${esc(filter || t("Tất cả namespace"))}</span>${CH}</button></section>` +
         `<section class="di-sec"><h4>Service</h4>${tbl(["Namespace", "Tên", "Loại", "Cluster IP", "Cổng"], svcRows)}</section>` +
         `<section class="di-sec"><h4>Deployment</h4>${tbl(["Namespace", "Tên", "Sẵn sàng", ""], depRows)}</section>` +
-        `<section class="di-sec"><h4>Secret</h4>${revealHtml}${tbl(["Namespace", "Tên", "Loại", "Khoá", ""], secRows)}</section>`;
+        `<section class="di-sec"><h4>Secret</h4>${revealHtml}${tbl(["Namespace", "Tên", "Loại", "Khoá", ""], secRows).replace("kc-tbl", "kc-tbl kc-sec")}</section>`;
     }
     async function run(action, args, okMsg) {
       note = t("Đang thực hiện…"); armed = "";
