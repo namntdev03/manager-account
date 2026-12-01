@@ -1,3 +1,5 @@
+mod inspect;
+mod inspect_setup;
 use serde::{Deserialize, Serialize};
 use portable_pty::{native_pty_system, Child, CommandBuilder, MasterPty, PtySize};
 use base64::Engine as _;
@@ -1942,6 +1944,40 @@ async fn deploy_detect(
     .map_err(|e| e.to_string())?
 }
 
+// Đọc cấu hình thật của một ứng dụng trên máy đích (chỉ đọc, không in bí mật).
+#[tauri::command]
+async fn deploy_inspect(
+    app: tauri::AppHandle,
+    host_id: Option<String>,
+    account_id: Option<String>,
+    app_id: String,
+) -> Result<String, String> {
+    let script = inspect::script(&app_id).ok_or_else(|| "Chưa hỗ trợ đọc cấu hình mục này".to_string())?;
+    tauri::async_runtime::spawn_blocking(move || match host_id.filter(|s| !s.is_empty()) {
+        Some(hid) => {
+            let cmd = format!("sh -c {}", sh_quote(&script));
+            let out = remote_run(&app, &hid, account_id.as_deref().unwrap_or(""), &cmd, None, None)?;
+            Ok(String::from_utf8_lossy(&out).to_string())
+        }
+        None => {
+            #[cfg(windows)]
+            {
+                let _ = (&app, &script);
+                return Err("Chưa hỗ trợ đọc cấu hình trên Windows".to_string());
+            }
+            #[cfg(not(windows))]
+            {
+                let mut c = new_cmd("sh");
+                c.args(["-c", script.as_str()]);
+                let o = run_cmd(c, None)?;
+                return Ok(o.stdout);
+            }
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 // ───────────────────────── Phiên bản có sẵn của các ứng dụng (lấy từ nguồn chính thức) ─────────────────────────
 
 fn http_get(url: &str) -> Result<String, String> {
@@ -3676,7 +3712,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             user_home, get_stats, get_security, set_security, reveal_passphrase, backup_export, backup_inspect, backup_import, ssh_keygen, ssh_public_key, open_url, rules_list, rules_save, rules_delete, rules_sync, reveal_secret, reveal_password, list_hosts, save_host, delete_host, sftp_list, sftp_download, sftp_upload, sftp_mkdir, sftp_rename, sftp_remove, term_open,
-            deploy_run, deploy_detect, deploy_versions, term_write, term_resize, term_close,
+            deploy_run, deploy_detect, deploy_inspect, deploy_versions, term_write, term_resize, term_close,
             list_profiles,
             save_profile,
             delete_profile,
